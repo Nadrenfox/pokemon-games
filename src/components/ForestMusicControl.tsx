@@ -1,17 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
 
-interface ForestMusicControlProps {
-  /** Cuando es true (modo escondite con Zorua), suena la pista misteriosa. */
-  isHideAndSeek: boolean;
+interface LoopMusicControlProps {
+  /** Ruta del audio a reproducir en bucle. */
+  src: string;
+  /** Si es false, pausa la música (ej. al cambiar de vista o terminar la partida). */
+  playing?: boolean;
+  /** Etiqueta accesible del control. */
+  ariaLabel?: string;
 }
 
-const NORMAL_TRACK = '/forest-normal.mp3';
-const HIDE_AND_SEEK_TRACK = '/forest-music.mp3';
-
-// Control de música de fondo del claro del bosque (cambio de pista + silenciar + volumen)
-export function ForestMusicControl({ isHideAndSeek }: ForestMusicControlProps) {
+// Control reutilizable de música en bucle (botón silenciar + slider de volumen)
+export function LoopMusicControl({
+  src,
+  playing = true,
+  ariaLabel = 'Control de música',
+}: LoopMusicControlProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const currentTrackRef = useRef<string>('');
+  const currentSrcRef = useRef<string>('');
   const [isMuted, setIsMuted] = useState(false);
   const [volume, setVolume] = useState(0.35);
 
@@ -29,26 +34,31 @@ export function ForestMusicControl({ isHideAndSeek }: ForestMusicControlProps) {
       audio.pause();
       audio.src = '';
       audioRef.current = null;
-      currentTrackRef.current = '';
+      currentSrcRef.current = '';
     };
   }, []);
 
-  // Cambia entre la pista normal y la del escondite sin perder mute ni volumen
+  // Gestiona cambio de pista y reproducción/pausa sin perder volumen ni mute
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
 
-    const nextTrack = isHideAndSeek ? HIDE_AND_SEEK_TRACK : NORMAL_TRACK;
-    if (currentTrackRef.current === nextTrack) return;
+    if (currentSrcRef.current !== src) {
+      currentSrcRef.current = src;
+      audio.pause();
+      audio.src = src;
+      audio.currentTime = 0;
+    }
 
-    currentTrackRef.current = nextTrack;
-    audio.pause();
-    audio.src = nextTrack;
-    audio.currentTime = 0;
     audio.volume = mutedRef.current ? 0 : volumeRef.current;
     audio.muted = mutedRef.current;
-    audio.play().catch(() => {});
-  }, [isHideAndSeek]);
+
+    if (playing) {
+      audio.play().catch(() => {});
+    } else {
+      audio.pause();
+    }
+  }, [src, playing]);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -61,7 +71,7 @@ export function ForestMusicControl({ isHideAndSeek }: ForestMusicControlProps) {
     const audio = audioRef.current;
     const nextMuted = !isMuted;
     setIsMuted(nextMuted);
-    if (!nextMuted && audio && audio.paused) {
+    if (!nextMuted && playing && audio && audio.paused) {
       audio.play().catch(() => {});
     }
   }
@@ -72,13 +82,13 @@ export function ForestMusicControl({ isHideAndSeek }: ForestMusicControlProps) {
       setIsMuted(false);
     }
     const audio = audioRef.current;
-    if (nextVolume > 0 && audio && audio.paused) {
+    if (nextVolume > 0 && playing && audio && audio.paused) {
       audio.play().catch(() => {});
     }
   }
 
   return (
-    <div className="forest-music-control" aria-label="Control de música del bosque">
+    <div className="forest-music-control" aria-label={ariaLabel}>
       <button
         type="button"
         className="retro-btn btn-secondary forest-music-btn"
@@ -99,5 +109,24 @@ export function ForestMusicControl({ isHideAndSeek }: ForestMusicControlProps) {
         aria-label="Volumen de la música"
       />
     </div>
+  );
+}
+
+interface ForestMusicControlProps {
+  /** Cuando es true (modo escondite con Zorua), suena la pista misteriosa. */
+  isHideAndSeek: boolean;
+}
+
+const NORMAL_TRACK = '/forest-normal.mp3';
+const HIDE_AND_SEEK_TRACK = '/forest-music.mp3';
+
+// Control de música de fondo del claro del bosque (cambio automático en escondite)
+export function ForestMusicControl({ isHideAndSeek }: ForestMusicControlProps) {
+  return (
+    <LoopMusicControl
+      src={isHideAndSeek ? HIDE_AND_SEEK_TRACK : NORMAL_TRACK}
+      playing
+      ariaLabel="Control de música del bosque"
+    />
   );
 }

@@ -4,9 +4,11 @@ import { evaluateGuess, formatPokedexId } from '../utils/pokedleLogic';
 import { lanzarConfeti, reproducirFanfarria } from '../utils/celebration';
 import { GuessRow } from './GuessRow';
 import { PokemonAutocomplete } from './PokemonAutocomplete';
+import { LoopMusicControl } from './ForestMusicControl';
 
 interface PokedleGameProps {
   pokemonList: Pokemon[];
+  isActive?: boolean;
 }
 
 type GamePhase = 'setup' | 'playing' | 'won' | 'revealed';
@@ -42,7 +44,7 @@ function matchesGenerationFilter(generation: number, filter: GenerationFilter): 
   return generation === filter;
 }
 
-export function PokedleGame({ pokemonList }: PokedleGameProps) {
+export function PokedleGame({ pokemonList, isActive = true }: PokedleGameProps) {
   const [phase, setPhase] = useState<GamePhase>('setup');
   const [selectedSecret, setSelectedSecret] = useState<Pokemon | null>(null);
   const [isRandomPick, setIsRandomPick] = useState(false);
@@ -224,6 +226,13 @@ export function PokedleGame({ pokemonList }: PokedleGameProps) {
               </div>
 
               <div className="toolbar-buttons">
+                {phase === 'playing' && (
+                  <LoopMusicControl
+                    src="/forest-music.mp3"
+                    playing={phase === 'playing' && isActive}
+                    ariaLabel="Control de música del Pokédle"
+                  />
+                )}
                 {phase === 'playing' && (
                   <button
                     type="button"

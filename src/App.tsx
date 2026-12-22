@@ -60,7 +60,7 @@ export function App() {
 
       <main className="main-content">
         <div hidden={activeGame !== 'pokedle'}>
-          <PokedleGame pokemonList={POKEMON_LIST} />
+          <PokedleGame pokemonList={POKEMON_LIST} isActive={activeGame === 'pokedle'} />
         </div>
         {activeGame === 'eevee-forest' && (
           <EeveeForestGame onBack={() => setActiveGame('pokedle')} />
