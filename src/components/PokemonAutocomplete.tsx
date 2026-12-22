@@ -21,6 +21,7 @@ export function PokemonAutocomplete({
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
 
   const suggestions = useMemo(
     () => filterPokemonList(pokemonList, query, excludedIds),
@@ -30,6 +31,12 @@ export function PokemonAutocomplete({
   useEffect(() => {
     setActiveIndex(0);
   }, [suggestions.length, query]);
+
+  // Mantener visible la opción activa al navegar con las flechas
+  useEffect(() => {
+    const item = listRef.current?.children[activeIndex] as HTMLElement | undefined;
+    item?.scrollIntoView({ block: 'nearest' });
+  }, [activeIndex, isOpen]);
 
   useEffect(() => {
     function handleOutsideClick(event: MouseEvent) {
@@ -92,7 +99,7 @@ export function PokemonAutocomplete({
       </div>
 
       {isOpen && query.trim().length > 0 && (
-        <ul className="autocomplete-dropdown" role="listbox">
+        <ul className="autocomplete-dropdown" role="listbox" ref={listRef}>
           {suggestions.length === 0 ? (
             <li className="autocomplete-empty">Sin coincidencias disponibles</li>
           ) : (

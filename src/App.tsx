@@ -80,7 +80,7 @@ export function App() {
         </button>
       )}
 
-      <MemeButton />
+      {activeGame === 'pokedle' && <MemeButton />}
     </div>
   );
 }
