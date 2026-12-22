@@ -1,87 +1,264 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import {
+  detenerSonidosActivos,
+  reproducirBrillosEevee,
+  reproducirCambioColor,
+  reproducirClic,
+  reproducirExplosion,
+  reproducirPachirisu,
+  reproducirRitmoSnorlax,
+} from '../utils/memeSounds';
 
 const FRASES = [
   'THE GAME',
   'Gay el que lo lea',
   'Creiste que era Dio pero era... UN BOTON ROJO',
   'Quien lo presione me debe... DOS, PIZZAS',
-];
+] as const;
 
-let audioCtx: AudioContext | null = null;
-
-// Sintetiza un "clic" de botón físico con Web Audio (sin archivos externos)
-function reproducirClic() {
-  try {
-    audioCtx ??= new AudioContext();
-    const ctx = audioCtx;
-    if (ctx.state === 'suspended') void ctx.resume();
-    const t = ctx.currentTime;
-
-    // Golpe grave: tono que cae rápido
-    const osc = ctx.createOscillator();
-    const gan = ctx.createGain();
-    osc.type = 'square';
-    osc.frequency.setValueAtTime(180, t);
-    osc.frequency.exponentialRampToValueAtTime(60, t + 0.08);
-    gan.gain.setValueAtTime(0.25, t);
-    gan.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
-    osc.connect(gan).connect(ctx.destination);
-    osc.start(t);
-    osc.stop(t + 0.1);
-
-    // Chasquido corto de ruido para el "clac" mecánico
-    const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.03), ctx.sampleRate);
-    const datos = buffer.getChannelData(0);
-    for (let i = 0; i < datos.length; i++) datos[i] = (Math.random() * 2 - 1) * (1 - i / datos.length);
-    const ruido = ctx.createBufferSource();
-    const ganRuido = ctx.createGain();
-    ganRuido.gain.value = 0.3;
-    ruido.buffer = buffer;
-    ruido.connect(ganRuido).connect(ctx.destination);
-    ruido.start(t);
-  } catch {
-    // Si el navegador no soporta audio, se ignora
-  }
+interface EventoGif {
+  url: string;
+  alt: string;
+  sonido: () => void;
 }
 
-// Botón rojo flotante que suelta frases meme al azar
+const EVENTOS_GIF: EventoGif[] = [
+  {
+    url: 'https://media1.tenor.com/m/7U8AETUgHVoAAAAC/pachirisu-squirrel.gif',
+    alt: 'Pachirisu animado',
+    sonido: reproducirPachirisu,
+  },
+  {
+    url: 'https://media1.tenor.com/m/WF9ahkVEZZUAAAAC/eevee-eevee-wow.gif',
+    alt: 'Eevee emocionado',
+    sonido: reproducirBrillosEevee,
+  },
+  {
+    url: 'https://media.tenor.com/-Uz6xHwMa4gAAAAi/snorlax-snorlax-pokemon.gif',
+    alt: 'Snorlax bailando con ritmo',
+    sonido: reproducirRitmoSnorlax,
+  },
+];
+
+type ColorBoton = 'rojo' | 'azul' | 'rosa';
+type EstadoBoton = 'activo' | 'explotando' | 'explotado';
+
+interface PaletaColor {
+  nombre: string;
+  lateral: string;
+  tapa: string;
+  brillo: string;
+  etiqueta: string;
+}
+
+const PALETAS_COLOR: Record<ColorBoton, PaletaColor> = {
+  rojo: {
+    nombre: 'Rojo',
+    lateral: '#a50f0f',
+    tapa: '#e11d1d',
+    brillo: '#ff7a7a',
+    etiqueta: '#c81414',
+  },
+  azul: {
+    nombre: 'Azul',
+    lateral: '#1e40af',
+    tapa: '#2563eb',
+    brillo: '#93c5fd',
+    etiqueta: '#1d4ed8',
+  },
+  rosa: {
+    nombre: 'Rosa',
+    lateral: '#be185d',
+    tapa: '#ec4899',
+    brillo: '#fbcfe8',
+    etiqueta: '#db2777',
+  },
+};
+
+type ContenidoSinId =
+  | { tipo: 'texto'; texto: string }
+  | { tipo: 'gif'; url: string; alt: string };
+
+type ContenidoGlobo = ContenidoSinId & { id: number };
+
+interface ParticulaExplosion {
+  tx: string;
+  ty: string;
+  tam: number;
+  color: string;
+  retraso: string;
+  humo?: boolean;
+}
+
+const PARTICULAS_EXPLOSION: ParticulaExplosion[] = [
+  { tx: '-58px', ty: '-72px', tam: 14, color: '#fde047', retraso: '0ms' },
+  { tx: '54px', ty: '-82px', tam: 12, color: '#f97316', retraso: '20ms' },
+  { tx: '-82px', ty: '-18px', tam: 15, color: '#ef4444', retraso: '15ms' },
+  { tx: '86px', ty: '-28px', tam: 13, color: '#facc15', retraso: '25ms' },
+  { tx: '8px', ty: '-96px', tam: 16, color: '#fb923c', retraso: '10ms' },
+  { tx: '-34px', ty: '-92px', tam: 10, color: '#fef08a', retraso: '30ms' },
+  { tx: '68px', ty: '24px', tam: 12, color: '#ef4444', retraso: '20ms' },
+  { tx: '-46px', ty: '34px', tam: 11, color: '#f97316', retraso: '35ms' },
+  { tx: '-40px', ty: '-48px', tam: 26, color: '#57534e', retraso: '45ms', humo: true },
+  { tx: '42px', ty: '-54px', tam: 28, color: '#44403c', retraso: '60ms', humo: true },
+  { tx: '4px', ty: '-68px', tam: 30, color: '#78716c', retraso: '50ms', humo: true },
+];
+
+// Botón flotante de memes con eventos aleatorios por probabilidad
 export function MemeButton() {
-  const [frase, setFrase] = useState<string | null>(null);
+  const [globo, setGlobo] = useState<ContenidoGlobo | null>(null);
   const [pulsado, setPulsado] = useState(false);
-  const ultimoIndice = useRef(-1);
-  const temporizador = useRef<number | undefined>(undefined);
+  const [color, setColor] = useState<ColorBoton>('rojo');
+  const [estado, setEstado] = useState<EstadoBoton>('activo');
+
+  const ultimoIndiceFrase = useRef(-1);
+  const contadorGlobo = useRef(0);
+  const tempGlobo = useRef<number | undefined>(undefined);
+  const tempPulsado = useRef<number | undefined>(undefined);
+  const tempExplosion = useRef<number | undefined>(undefined);
+
+  useEffect(() => {
+    return () => {
+      window.clearTimeout(tempGlobo.current);
+      window.clearTimeout(tempPulsado.current);
+      window.clearTimeout(tempExplosion.current);
+      detenerSonidosActivos();
+    };
+  }, []);
+
+  if (estado === 'explotado') {
+    return null;
+  }
+
+  function mostrarGlobo(contenido: ContenidoSinId, duracionMs: number) {
+    contadorGlobo.current += 1;
+    setGlobo({ ...contenido, id: contadorGlobo.current });
+    window.clearTimeout(tempGlobo.current);
+    tempGlobo.current = window.setTimeout(() => setGlobo(null), duracionMs);
+  }
 
   function handleClick() {
-    reproducirClic();
-    // Evita repetir la misma frase dos veces seguidas
-    let indice = Math.floor(Math.random() * FRASES.length);
-    if (indice === ultimoIndice.current) indice = (indice + 1) % FRASES.length;
-    ultimoIndice.current = indice;
+    if (estado !== 'activo') return;
 
-    setFrase(FRASES[indice]);
+    const roll = Math.random();
+
+    if (roll >= 0.95) {
+      // Legendario (5%): explosión visual + sonora y desaparición hasta recargar
+      window.clearTimeout(tempGlobo.current);
+      window.clearTimeout(tempPulsado.current);
+      setGlobo(null);
+      setPulsado(false);
+      setEstado('explotando');
+      reproducirExplosion();
+
+      tempExplosion.current = window.setTimeout(() => {
+        setEstado('explotado');
+      }, 1150);
+      return;
+    }
+
     setPulsado(true);
-    window.setTimeout(() => setPulsado(false), 150);
+    window.clearTimeout(tempPulsado.current);
+    tempPulsado.current = window.setTimeout(() => setPulsado(false), 150);
 
-    window.clearTimeout(temporizador.current);
-    temporizador.current = window.setTimeout(() => setFrase(null), 4000);
+    if (roll < 0.5) {
+      // Común (50%): frase meme sin repetir la anterior + clic mecánico
+      detenerSonidosActivos();
+      reproducirClic();
+      let indice = Math.floor(Math.random() * FRASES.length);
+      if (indice === ultimoIndiceFrase.current) indice = (indice + 1) % FRASES.length;
+      ultimoIndiceFrase.current = indice;
+
+      mostrarGlobo({ tipo: 'texto', texto: FRASES[indice] }, 4000);
+    } else if (roll < 0.85) {
+      // Raro (35%): GIF aleatorio en el globo + sonido temático
+      const gif = EVENTOS_GIF[Math.floor(Math.random() * EVENTOS_GIF.length)];
+      gif.sonido();
+      mostrarGlobo({ tipo: 'gif', url: gif.url, alt: gif.alt }, 4800);
+    } else {
+      // Súper raro (10%): cambia el color entre rojo, azul y rosa sin repetir el actual
+      const otrosColores = (Object.keys(PALETAS_COLOR) as ColorBoton[]).filter((c) => c !== color);
+      const nuevoColor = otrosColores[Math.floor(Math.random() * otrosColores.length)];
+      setColor(nuevoColor);
+      reproducirCambioColor();
+      mostrarGlobo(
+        { tipo: 'texto', texto: `¡Color súper raro: ${PALETAS_COLOR[nuevoColor].nombre}!` },
+        3200
+      );
+    }
   }
+
+  const paleta = PALETAS_COLOR[color];
 
   return (
     <div className="meme-btn-wrap">
-      {frase && (
-        <div key={frase + ultimoIndice.current} className="meme-bubble" role="status">
-          {frase}
+      {estado === 'explotando' ? (
+        <div className="meme-explosion" role="status" aria-label="¡El botón explotó!">
+          <span className="meme-boom-flash" />
+          <span className="meme-boom-ring" />
+          <span className="meme-boom-core" />
+          {PARTICULAS_EXPLOSION.map((p, idx) => (
+            <span
+              key={idx}
+              className={`meme-boom-particle ${p.humo ? 'is-smoke' : ''}`}
+              style={
+                {
+                  '--tx': p.tx,
+                  '--ty': p.ty,
+                  '--tam': `${p.tam}px`,
+                  '--color': p.color,
+                  '--retraso': p.retraso,
+                } as CSSProperties
+              }
+            />
+          ))}
         </div>
+      ) : (
+        <>
+          {globo && (
+            <div
+              key={globo.id}
+              className={`meme-bubble ${globo.tipo === 'gif' ? 'meme-bubble--gif' : ''}`}
+              role="status"
+            >
+              {globo.tipo === 'texto' ? (
+                globo.texto
+              ) : (
+                <img src={globo.url} alt={globo.alt} className="meme-bubble-gif-img" />
+              )}
+            </div>
+          )}
+          <button
+            type="button"
+            className={`meme-btn ${pulsado ? 'is-pressed' : ''}`}
+            onClick={handleClick}
+            aria-label={`Botón ${paleta.nombre.toLowerCase()} de memes`}
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 120 100"
+              className="meme-btn-img"
+              aria-hidden="true"
+            >
+              {/* Base metálica */}
+              <ellipse cx="60" cy="78" rx="54" ry="18" fill="#2b2b2b" />
+              <ellipse cx="60" cy="72" rx="54" ry="18" fill="#6b6b6b" />
+              <ellipse cx="60" cy="70" rx="46" ry="14" fill="#3a3a3a" />
+              {/* Cuerpo del botón */}
+              <path
+                d="M22 66 V42 A38 16 0 0 1 98 42 V66 A38 14 0 0 1 22 66 Z"
+                fill={paleta.lateral}
+              />
+              <ellipse cx="60" cy="42" rx="38" ry="16" fill={paleta.tapa} />
+              {/* Brillo */}
+              <ellipse cx="48" cy="37" rx="16" ry="5" fill={paleta.brillo} opacity="0.8" />
+            </svg>
+            <span className="meme-btn-label" style={{ backgroundColor: paleta.etiqueta }}>
+              ¡Presiona aquí!
+            </span>
+          </button>
+        </>
       )}
-      <button
-        type="button"
-        className={`meme-btn ${pulsado ? 'is-pressed' : ''}`}
-        onClick={handleClick}
-        aria-label="Botón rojo de memes"
-      >
-        <img src="/red-button.svg" alt="" className="meme-btn-img" />
-        <span className="meme-btn-label">¡Presiona aquí!</span>
-      </button>
     </div>
   );
 }
