@@ -21,11 +21,31 @@ const COLUMNS = [
   'Color',
 ];
 
+type GenerationFilter = 'all' | '1-5' | '1-7' | number;
+
+const GENERATION_OPTIONS: { value: string; label: string; shortLabel: string }[] = [
+  { value: 'all', label: 'Todas (Gen 1 - 9)', shortLabel: 'Todas las generaciones' },
+  { value: '1-5', label: 'Gen 1 - 5', shortLabel: 'Generaciones 1 a 5' },
+  { value: '1-7', label: 'Gen 1 - 7', shortLabel: 'Generaciones 1 a 7' },
+  ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((gen) => ({
+    value: String(gen),
+    label: `Generación ${gen}`,
+    shortLabel: `Generación ${gen}`,
+  })),
+];
+
+function matchesGenerationFilter(generation: number, filter: GenerationFilter): boolean {
+  if (filter === 'all') return true;
+  if (filter === '1-5') return generation >= 1 && generation <= 5;
+  if (filter === '1-7') return generation >= 1 && generation <= 7;
+  return generation === filter;
+}
+
 export function PokedleGame({ pokemonList }: PokedleGameProps) {
   const [phase, setPhase] = useState<GamePhase>('setup');
   const [selectedSecret, setSelectedSecret] = useState<Pokemon | null>(null);
   const [isRandomPick, setIsRandomPick] = useState(false);
-  const [generationFilter, setGenerationFilter] = useState<number | 'all'>('all');
+  const [generationFilter, setGenerationFilter] = useState<GenerationFilter>('all');
   const [guesses, setGuesses] = useState<GuessEntry[]>([]);
 
   const guessedIds = useMemo(
@@ -34,9 +54,15 @@ export function PokedleGame({ pokemonList }: PokedleGameProps) {
   );
 
   const filteredPool = useMemo(() => {
-    if (generationFilter === 'all') return pokemonList;
-    return pokemonList.filter((p) => p.generation === generationFilter);
+    return pokemonList.filter((p) => matchesGenerationFilter(p.generation, generationFilter));
   }, [pokemonList, generationFilter]);
+
+  const generationFilterLabel = useMemo(() => {
+    return (
+      GENERATION_OPTIONS.find((opt) => opt.value === String(generationFilter))?.shortLabel ??
+      'Todas las generaciones'
+    );
+  }, [generationFilter]);
 
   function handleSelectSecretManual(pokemon: Pokemon) {
     setSelectedSecret(pokemon);
@@ -115,13 +141,16 @@ export function PokedleGame({ pokemonList }: PokedleGameProps) {
                   value={generationFilter}
                   onChange={(e) => {
                     const val = e.target.value;
-                    setGenerationFilter(val === 'all' ? 'all' : Number(val));
+                    if (val === 'all' || val === '1-5' || val === '1-7') {
+                      setGenerationFilter(val);
+                    } else {
+                      setGenerationFilter(Number(val));
+                    }
                   }}
                 >
-                  <option value="all">Todas (Gen 1 - 9)</option>
-                  {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((gen) => (
-                    <option key={gen} value={gen}>
-                      Generación {gen}
+                  {GENERATION_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
                     </option>
                   ))}
                 </select>
@@ -140,13 +169,7 @@ export function PokedleGame({ pokemonList }: PokedleGameProps) {
                   <span className="mystery-icon">?</span>
                   <div>
                     <strong>Pokémon aleatorio listo</strong>
-                    <span>
-                      Selección oculta (
-                      {generationFilter === 'all'
-                        ? 'Todas las generaciones'
-                        : `Generación ${generationFilter}`}
-                      )
-                    </span>
+                    <span>Selección oculta ({generationFilterLabel})</span>
                   </div>
                 </div>
               ) : (
