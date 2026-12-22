@@ -6,6 +6,7 @@ import {
   type SpriteFrame,
 } from './eevee/eeveeSprites';
 import { resolveZoruaSprite } from './eevee/zoruaSprites';
+import { ForestMusicControl } from './ForestMusicControl';
 import {
   clampAndCollide,
   createGroundCanvas,
@@ -862,6 +863,8 @@ export function EeveeForestGame({ onBack }: EeveeForestGameProps) {
               </button>
             </div>
           )}
+
+          <ForestMusicControl isHideAndSeek={zoruaModeUi === 'hiding'} />
 
           <span className={`stat-pill ${hideStatus.hidden ? 'pill-hidden-ok' : 'pill-visible'}`}>
             {hideStatus.hidden ? '🌿 ' : '👀 '}

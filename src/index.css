@@ -1198,3 +1198,26 @@ body {
   object-position: center;
   transform: scale(1.12);
 }
+
+/* Control de música del modo bosque */
+.forest-music-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px 4px 6px;
+  background: #f8fafc;
+  border: 2px solid #000;
+  border-radius: 10px;
+}
+
+.forest-music-btn {
+  padding: 4px 8px;
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+.forest-volume-slider {
+  width: 88px;
+  accent-color: #2f823a;
+  cursor: pointer;
+}
