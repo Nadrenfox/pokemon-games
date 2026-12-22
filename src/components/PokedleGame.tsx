@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { GuessEntry, Pokemon } from '../types/pokemon';
 import { evaluateGuess, formatPokedexId } from '../utils/pokedleLogic';
+import { lanzarConfeti, reproducirFanfarria } from '../utils/celebration';
 import { GuessRow } from './GuessRow';
 import { PokemonAutocomplete } from './PokemonAutocomplete';
 
@@ -92,6 +93,9 @@ export function PokedleGame({ pokemonList }: PokedleGameProps) {
 
     if (entry.isWin) {
       setPhase('won');
+      // Celebración: confeti + fanfarria
+      lanzarConfeti();
+      reproducirFanfarria();
     }
   }
 

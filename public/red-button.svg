@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100">
+  <!-- Base metálica -->
+  <ellipse cx="60" cy="78" rx="54" ry="18" fill="#2b2b2b"/>
+  <ellipse cx="60" cy="72" rx="54" ry="18" fill="#6b6b6b"/>
+  <ellipse cx="60" cy="70" rx="46" ry="14" fill="#3a3a3a"/>
+  <!-- Cuerpo del botón -->
+  <path d="M22 66 V42 A38 16 0 0 1 98 42 V66 A38 14 0 0 1 22 66 Z" fill="#a50f0f"/>
+  <ellipse cx="60" cy="42" rx="38" ry="16" fill="#e11d1d"/>
+  <!-- Brillo -->
+  <ellipse cx="48" cy="37" rx="16" ry="5" fill="#ff7a7a" opacity="0.8"/>
+</svg>

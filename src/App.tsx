@@ -3,6 +3,7 @@ import pokemonData from './data/pokemon.json';
 import type { Pokemon } from './types/pokemon';
 import { PokedleGame } from './components/PokedleGame';
 import { EeveeForestGame } from './components/EeveeForestGame';
+import { MemeButton } from './components/MemeButton';
 
 type GameId = 'pokedle' | 'eevee-forest';
 
@@ -78,6 +79,8 @@ export function App() {
           <span className="eevee-float-label">Bosque</span>
         </button>
       )}
+
+      <MemeButton />
     </div>
   );
 }
