@@ -29,7 +29,7 @@ export function App() {
   const [activeGame, setActiveGame] = useState<GameId>('pokedle');
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${activeGame === 'eevee-forest' ? 'app-shell--forest' : ''}`}>
       <header className="hub-header">
         <div className="hub-brand">
           <span className="pokeball-dot" aria-hidden="true" />

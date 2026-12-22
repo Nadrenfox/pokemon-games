@@ -77,7 +77,8 @@ const PALETAS_COLOR: Record<ColorBoton, PaletaColor> = {
 
 type ContenidoSinId =
   | { tipo: 'texto'; texto: string }
-  | { tipo: 'gif'; url: string; alt: string };
+  | { tipo: 'gif'; url: string; alt: string }
+  | { tipo: 'video'; url: string; alt: string };
 
 type ContenidoGlobo = ContenidoSinId & { id: number };
 
@@ -176,15 +177,23 @@ export function MemeButton() {
       gif.sonido();
       mostrarGlobo({ tipo: 'gif', url: gif.url, alt: gif.alt }, 4800);
     } else {
-      // Súper raro (10%): cambia el color entre rojo, azul y rosa sin repetir el actual
-      const otrosColores = (Object.keys(PALETAS_COLOR) as ColorBoton[]).filter((c) => c !== color);
-      const nuevoColor = otrosColores[Math.floor(Math.random() * otrosColores.length)];
-      setColor(nuevoColor);
-      reproducirCambioColor();
-      mostrarGlobo(
-        { tipo: 'texto', texto: `¡Color súper raro: ${PALETAS_COLOR[nuevoColor].nombre}!` },
-        3200
-      );
+      // Súper raro (10%): 50% cambio de color, 50% video de Zoruas bailando
+      if (Math.random() < 0.5) {
+        const otrosColores = (Object.keys(PALETAS_COLOR) as ColorBoton[]).filter((c) => c !== color);
+        const nuevoColor = otrosColores[Math.floor(Math.random() * otrosColores.length)];
+        setColor(nuevoColor);
+        reproducirCambioColor();
+        mostrarGlobo(
+          { tipo: 'texto', texto: `¡Color súper raro: ${PALETAS_COLOR[nuevoColor].nombre}!` },
+          3200
+        );
+      } else {
+        detenerSonidosActivos();
+        mostrarGlobo(
+          { tipo: 'video', url: '/zoruas.mp4', alt: 'Zoruas bailando' },
+          15000
+        );
+      }
     }
   }
 
@@ -218,13 +227,33 @@ export function MemeButton() {
           {globo && (
             <div
               key={globo.id}
-              className={`meme-bubble ${globo.tipo === 'gif' ? 'meme-bubble--gif' : ''}`}
+              className={`meme-bubble ${
+                globo.tipo === 'gif'
+                  ? 'meme-bubble--gif'
+                  : globo.tipo === 'video'
+                    ? 'meme-bubble--video'
+                    : ''
+              }`}
               role="status"
             >
               {globo.tipo === 'texto' ? (
                 globo.texto
-              ) : (
+              ) : globo.tipo === 'gif' ? (
                 <img src={globo.url} alt={globo.alt} className="meme-bubble-gif-img" />
+              ) : (
+                <div className="meme-bubble-video-crop">
+                  <video
+                    src={globo.url}
+                    aria-label={globo.alt}
+                    className="meme-bubble-video"
+                    autoPlay
+                    playsInline
+                    onEnded={() => {
+                      window.clearTimeout(tempGlobo.current);
+                      setGlobo(null);
+                    }}
+                  />
+                </div>
               )}
             </div>
           )}
