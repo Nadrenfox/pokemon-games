@@ -617,3 +617,190 @@ body {
   color: var(--muted);
   font-weight: 700;
 }
+
+/* Botón flotante de Eevee abajo a la derecha */
+.eevee-float-btn {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 10px 6px;
+  background: #fef9c3;
+  border: 3px solid var(--border-black);
+  border-radius: 14px;
+  box-shadow: 4px 4px 0 var(--border-black);
+  cursor: pointer;
+  color: var(--ink);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+}
+
+.eevee-float-btn:hover {
+  background: #fde047;
+  transform: translate(-2px, -3px);
+  box-shadow: 6px 6px 0 var(--border-black);
+}
+
+.eevee-float-btn:active {
+  transform: translate(1px, 1px);
+  box-shadow: 2px 2px 0 var(--border-black);
+}
+
+.eevee-float-sprite {
+  width: 46px;
+  height: 50px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  pointer-events: none;
+}
+
+.eevee-float-label {
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+
+/* Minijuego del bosque de Eevee */
+.eevee-forest-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.eevee-forest-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.eevee-forest-title-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.eevee-forest-title-group h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 900;
+}
+
+.eevee-forest-sub {
+  margin: 2px 0 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.eevee-status-group {
+  display: flex;
+  align-items: center;
+}
+
+.pill-hidden-ok {
+  background: var(--exact);
+}
+
+.pill-visible {
+  background: #ffffff;
+}
+
+.eevee-canvas-frame {
+  width: 100%;
+  background: #1b4722;
+  border: 3px solid var(--border-black);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.08);
+}
+
+.eevee-forest-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 360 / 220;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.eevee-forest-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.eevee-controls-hint {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.eevee-controls-hint kbd {
+  display: inline-block;
+  padding: 1px 6px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  font-family: inherit;
+  color: var(--ink);
+  background: #ffffff;
+  border: 2px solid var(--border-black);
+  border-radius: 5px;
+  box-shadow: 1px 1px 0 var(--border-black);
+}
+
+.eevee-touch-controls {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.eevee-dpad {
+  display: grid;
+  grid-template-columns: repeat(3, 36px);
+  grid-template-rows: repeat(2, 34px);
+  gap: 4px;
+}
+
+.eevee-dpad .retro-btn {
+  padding: 0;
+  display: grid;
+  place-items: center;
+  font-size: 0.85rem;
+  user-select: none;
+  touch-action: none;
+}
+
+.dpad-up {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.dpad-left {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.dpad-down {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.dpad-right {
+  grid-column: 3;
+  grid-row: 2;
+}

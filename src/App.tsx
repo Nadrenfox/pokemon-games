@@ -2,8 +2,9 @@ import { useState } from 'react';
 import pokemonData from './data/pokemon.json';
 import type { Pokemon } from './types/pokemon';
 import { PokedleGame } from './components/PokedleGame';
+import { EeveeForestGame } from './components/EeveeForestGame';
 
-type GameId = 'pokedle';
+type GameId = 'pokedle' | 'eevee-forest';
 
 interface GameDefinition {
   id: GameId;
@@ -57,8 +58,26 @@ export function App() {
       </header>
 
       <main className="main-content">
-        {activeGame === 'pokedle' && <PokedleGame pokemonList={POKEMON_LIST} />}
+        <div hidden={activeGame !== 'pokedle'}>
+          <PokedleGame pokemonList={POKEMON_LIST} />
+        </div>
+        {activeGame === 'eevee-forest' && (
+          <EeveeForestGame onBack={() => setActiveGame('pokedle')} />
+        )}
       </main>
+
+      {activeGame === 'pokedle' && (
+        <button
+          type="button"
+          className="eevee-float-btn"
+          onClick={() => setActiveGame('eevee-forest')}
+          aria-label="Abrir minijuego de Eevee en el bosque"
+          title="Ir al claro de Eevee"
+        >
+          <img src="/eevee-icon.png" alt="Eevee" className="eevee-float-sprite" />
+          <span className="eevee-float-label">Bosque</span>
+        </button>
+      )}
     </div>
   );
 }
