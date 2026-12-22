@@ -13,9 +13,11 @@ import {
   findHidingCover,
   FOREST_POND,
   FOREST_PROPS,
+  HIDING_SPOTS,
   WORLD_HEIGHT,
   WORLD_WIDTH,
   type ForestProp,
+  type HidingSpot,
 } from './eevee/forestAssets';
 
 interface EeveeForestGameProps {
@@ -26,18 +28,40 @@ type HideStatus =
   | { hidden: true; label: string; detail: string }
   | { hidden: false; label: string; detail: string };
 
-interface ZoruaDialogPos {
+type ZoruaMode = 'roaming' | 'menu' | 'talking' | 'hiding';
+
+interface ZoruaOverlayPos {
   leftPct: number;
   topPct: number;
   below: boolean;
 }
 
+interface ZoruaDialogState extends ZoruaOverlayPos {
+  text: string;
+}
+
+interface TeleportParticle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  size: number;
+  life: number;
+  maxLife: number;
+  color: string;
+}
+
 const EEVEE_SPEED = 72; // píxeles lógicos por segundo
 const ZORUA_SPEED = 36; // caminata tranquila por el claro
-const ZORUA_INTERACT_RADIUS = 48; // distancia lógica para hablar con E / Enter
+const ZORUA_INTERACT_RADIUS = 48; // distancia lógica para abrir menú en modo normal
+const ZORUA_FOUND_RADIUS = 50; // distancia lógica máxima para encontrar a Zorua escondido
+const ZORUA_HIDDEN_HINT_RADIUS = 28; // solo mostrar pista muy de cerca cuando está escondido
 const ZORUA_TALK_DURATION = 3.5; // segundos que dura el globo "The game"
+const ZORUA_FOUND_TALK_DURATION = 4.5; // segundos que dura la frase tras encontrarlo
 const WORLD_RENDER_SCALE = 3; // 360x220 -> 1080x660 (píxeles enteros nítidos)
 const CHARACTER_PIXEL_SCALE = 4; // drawScale = 4/3 respecto al mundo, 4x4 px exactos por píxel de sprite
+
+const TELEPORT_COLORS = ['#7c3aed', '#a855f7', '#4c1d95', '#1e1b4b', '#e9d5ff'];
 
 const FIREFLIES = [
   { baseX: 74, baseY: 72, phase: 0.4, speed: 1.1 },
@@ -47,9 +71,9 @@ const FIREFLIES = [
   { baseX: 266, baseY: 150, phase: 5.2, speed: 1.2 },
 ];
 
-/** Elige un punto caminable aleatorio cerca de la posición actual de Zorua. */
+/** Elige un punto caminable aleatorio cerca de la posición actual de Zorua con camino despejado. */
 function pickZoruaTarget(curX: number, curY: number): { x: number; y: number } {
-  for (let i = 0; i < 14; i++) {
+  for (let i = 0; i < 20; i++) {
     const angle = Math.random() * Math.PI * 2;
     const radius = 36 + Math.random() * 68;
     const rx = Math.max(26, Math.min(WORLD_WIDTH - 26, curX + Math.cos(angle) * radius));
@@ -58,13 +82,64 @@ function pickZoruaTarget(curX: number, curY: number): { x: number; y: number } {
     const shifted = Math.hypot(clamped.x - rx, clamped.y - ry);
     const travelDist = Math.hypot(clamped.x - curX, clamped.y - curY);
     if (shifted < 1.5 && travelDist >= 20) {
-      return clamped;
+      // Comprobar que el tramo inicial no choque de frente contra un tronco o arbusto
+      let clearPath = true;
+      for (const t of [0.25, 0.5, 0.75]) {
+        const mx = curX + (clamped.x - curX) * t;
+        const my = curY + (clamped.y - curY) * t;
+        const mClamped = clampAndCollide(mx, my);
+        if (Math.hypot(mClamped.x - mx, mClamped.y - my) >= 1.5) {
+          clearPath = false;
+          break;
+        }
+      }
+      if (clearPath) {
+        return clamped;
+      }
     }
   }
   return clampAndCollide(
     30 + Math.random() * (WORLD_WIDTH - 60),
     42 + Math.random() * (WORLD_HEIGHT - 64)
   );
+}
+
+/** Elige un escondite al azar evitando el más cercano inmediato al jugador. */
+function pickRandomHidingSpot(eeveeX: number, eeveeY: number): HidingSpot {
+  const sorted = [...HIDING_SPOTS].sort(
+    (a, b) => Math.hypot(a.x - eeveeX, a.y - eeveeY) - Math.hypot(b.x - eeveeX, b.y - eeveeY)
+  );
+  const farCandidates = sorted.filter((spot) => Math.hypot(spot.x - eeveeX, spot.y - eeveeY) >= 80);
+  const pool =
+    farCandidates.length >= 4
+      ? farCandidates
+      : sorted.length > 2
+        ? sorted.slice(2)
+        : sorted.slice(1);
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+/** Selecciona la frase al encontrar a Zorua respetando exactamente las probabilidades pedidas. */
+function pickFoundZoruaMessage(): string {
+  const roll = Math.random();
+  if (roll < 0.5) {
+    return 'Lptm no me se esconder pipipipi';
+  }
+  if (roll < 0.85) {
+    return 'La proxima no estara tan facil jijija';
+  }
+  if (roll < 0.95) {
+    return 'El apocalipsis empiesara';
+  }
+  return 'Viva la Verocracia \\(ª-ª)/';
+}
+
+/** Calcula la posición porcentual de un globo o menú sobre Zorua dentro del lienzo. */
+function computeZoruaOverlayPos(zx: number, zy: number, belowThreshold = 62): ZoruaOverlayPos {
+  const leftPct = Math.max(18, Math.min(82, (zx / WORLD_WIDTH) * 100));
+  const below = zy < belowThreshold;
+  const topPct = below ? ((zy + 6) / WORLD_HEIGHT) * 100 : ((zy - 34) / WORLD_HEIGHT) * 100;
+  return { leftPct, topPct, below };
 }
 
 /** Genera una pausa aleatoria en Idle entre 1.5 y 4.0 segundos. */
@@ -140,14 +215,17 @@ export function EeveeForestGame({ onBack }: EeveeForestGameProps) {
   const virtualDirRef = useRef<{ dx: number; dy: number }>({ dx: 0, dy: 0 });
   const targetRef = useRef<{ x: number; y: number } | null>(null);
   const crouchToggleRef = useRef<boolean>(false);
+  const particlesRef = useRef<TeleportParticle[]>([]);
 
   // Estado mutable compartido entre el bucle del canvas y los eventos de clic/teclado
   const eeveePosRef = useRef({ x: 176, y: 132 });
   const zoruaStateRef = useRef({
-    x: 124,
+    x: 152,
     y: 120,
     direction: 'down' as FacingDirection,
     isMoving: false,
+    mode: 'roaming' as ZoruaMode,
+    hiddenSpot: null as HidingSpot | null,
     target: null as { x: number; y: number } | null,
     pauseTimer: 1.8,
     walkTimer: 0,
@@ -160,29 +238,123 @@ export function EeveeForestGame({ onBack }: EeveeForestGameProps) {
     detail: 'Paseando por el claro',
   });
   const [isCrouchingUi, setIsCrouchingUi] = useState(false);
-  const [isNearZorua, setIsNearZorua] = useState(false);
-  const [zoruaDialog, setZoruaDialog] = useState<ZoruaDialogPos | null>(null);
+  const [nearHintText, setNearHintText] = useState<string | null>(null);
+  const [zoruaModeUi, setZoruaModeUi] = useState<ZoruaMode>('roaming');
+  const [zoruaMenuPos, setZoruaMenuPos] = useState<ZoruaOverlayPos | null>(null);
+  const [zoruaDialog, setZoruaDialog] = useState<ZoruaDialogState | null>(null);
 
-  function triggerZoruaTalk() {
+  function spawnTeleportBurst(cx: number, cy: number) {
+    const burst: TeleportParticle[] = [];
+    for (let i = 0; i < 20; i++) {
+      const angle = (Math.PI * 2 * i) / 20 + (Math.random() - 0.5) * 0.4;
+      const speed = 18 + Math.random() * 34;
+      const maxLife = 0.35 + Math.random() * 0.25;
+      burst.push({
+        x: cx + (Math.random() - 0.5) * 8,
+        y: cy - 10 + (Math.random() - 0.5) * 10,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 10,
+        size: i % 3 === 0 ? 3 : 2,
+        life: maxLife,
+        maxLife,
+        color: TELEPORT_COLORS[i % TELEPORT_COLORS.length],
+      });
+    }
+    particlesRef.current.push(...burst);
+  }
+
+  function faceZoruaTowardEevee() {
     const zorua = zoruaStateRef.current;
     const eevee = eeveePosRef.current;
-    zorua.isMoving = false;
-    zorua.target = null;
-    zorua.talkTimer = ZORUA_TALK_DURATION;
-
     const dx = eevee.x - zorua.x;
     const dy = eevee.y - zorua.y;
     if (Math.hypot(dx, dy) > 0.5) {
       zorua.direction = vectorToDirection(dx, dy);
     }
+  }
 
-    const leftPct = Math.max(14, Math.min(86, (zorua.x / WORLD_WIDTH) * 100));
-    const below = zorua.y < 58;
-    const topPct = below
-      ? ((zorua.y + 6) / WORLD_HEIGHT) * 100
-      : ((zorua.y - 36) / WORLD_HEIGHT) * 100;
+  function openZoruaMenu() {
+    const zorua = zoruaStateRef.current;
+    if (zorua.mode !== 'roaming') return;
+    zorua.mode = 'menu';
+    zorua.isMoving = false;
+    zorua.target = null;
+    faceZoruaTowardEevee();
+    setZoruaModeUi('menu');
+    setZoruaDialog(null);
+    setZoruaMenuPos(computeZoruaOverlayPos(zorua.x, zorua.y, 82));
+  }
 
-    setZoruaDialog({ leftPct, topPct, below });
+  function closeZoruaMenu() {
+    const zorua = zoruaStateRef.current;
+    if (zorua.mode !== 'menu') return;
+    zorua.mode = 'roaming';
+    zorua.pauseTimer = randomZoruaPause();
+    setZoruaModeUi('roaming');
+    setZoruaMenuPos(null);
+  }
+
+  function startZoruaSpeech(text: string, duration: number) {
+    const zorua = zoruaStateRef.current;
+    zorua.mode = 'talking';
+    zorua.isMoving = false;
+    zorua.target = null;
+    zorua.hiddenSpot = null;
+    zorua.talkTimer = duration;
+    faceZoruaTowardEevee();
+
+    setZoruaModeUi('talking');
+    setZoruaMenuPos(null);
+    setZoruaDialog({
+      ...computeZoruaOverlayPos(zorua.x, zorua.y, 62),
+      text,
+    });
+  }
+
+  function handleChooseTalk() {
+    startZoruaSpeech('The game', ZORUA_TALK_DURATION);
+  }
+
+  function handleChooseHideAndSeek() {
+    const zorua = zoruaStateRef.current;
+    const eevee = eeveePosRef.current;
+    const spot = pickRandomHidingSpot(eevee.x, eevee.y);
+
+    // Efecto morado/oscuro solo en el origen para no delatar el escondite
+    spawnTeleportBurst(zorua.x, zorua.y);
+
+    zorua.x = spot.x;
+    zorua.y = spot.y;
+    zorua.direction = 'down';
+    zorua.isMoving = false;
+    zorua.target = null;
+    zorua.hiddenSpot = spot;
+    zorua.mode = 'hiding';
+    zorua.talkTimer = 0;
+
+    setZoruaMenuPos(null);
+    setZoruaDialog(null);
+    setZoruaModeUi('hiding');
+  }
+
+  function handleFoundZorua() {
+    const zorua = zoruaStateRef.current;
+    if (zorua.mode !== 'hiding') return;
+    spawnTeleportBurst(zorua.x, zorua.y);
+    const phrase = pickFoundZoruaMessage();
+    startZoruaSpeech(phrase, ZORUA_FOUND_TALK_DURATION);
+  }
+
+  function handleSurrenderHideAndSeek() {
+    const zorua = zoruaStateRef.current;
+    if (zorua.mode !== 'hiding') return;
+    spawnTeleportBurst(zorua.x, zorua.y);
+    zorua.mode = 'roaming';
+    zorua.hiddenSpot = null;
+    zorua.pauseTimer = 0.4;
+    zorua.target = pickZoruaTarget(zorua.x, zorua.y);
+    zorua.walkTimer = 2.0;
+    setZoruaModeUi('roaming');
   }
 
   useEffect(() => {
@@ -216,7 +388,7 @@ export function EeveeForestGame({ onBack }: EeveeForestGameProps) {
       isMoving: false,
       animTime: 0,
       lastHideKey: '',
-      lastNearZorua: false,
+      lastNearHint: null as string | null,
     };
 
     function getKeyboardInput() {
@@ -246,12 +418,23 @@ export function EeveeForestGame({ onBack }: EeveeForestGameProps) {
         e.preventDefault();
       }
 
+      if (e.code === 'Escape' && !e.repeat) {
+        if (zoruaStateRef.current.mode === 'menu') {
+          e.preventDefault();
+          closeZoruaMenu();
+        }
+        return;
+      }
+
       if ((e.code === 'KeyE' || e.code === 'Enter') && !e.repeat) {
         const zorua = zoruaStateRef.current;
         const dist = Math.hypot(state.x - zorua.x, state.y - zorua.y);
-        if (dist <= ZORUA_INTERACT_RADIUS) {
+        if (zorua.mode === 'roaming' && dist <= ZORUA_INTERACT_RADIUS) {
           e.preventDefault();
-          triggerZoruaTalk();
+          openZoruaMenu();
+        } else if (zorua.mode === 'hiding' && dist <= ZORUA_FOUND_RADIUS) {
+          e.preventDefault();
+          handleFoundZorua();
         }
         return;
       }
@@ -275,6 +458,9 @@ export function EeveeForestGame({ onBack }: EeveeForestGameProps) {
         e.code === 'ArrowLeft' ||
         e.code === 'ArrowRight'
       ) {
+        if (zoruaStateRef.current.mode === 'menu') {
+          closeZoruaMenu();
+        }
         keysRef.current.add(e.code);
         targetRef.current = null;
         if (crouchToggleRef.current) {
@@ -349,20 +535,25 @@ export function EeveeForestGame({ onBack }: EeveeForestGameProps) {
       eeveePosRef.current.x = state.x;
       eeveePosRef.current.y = state.y;
 
-      // 1b. Comportamiento autónomo de Zorua (caminar por el claro / pausas en Idle / hablar)
+      // 1b. Comportamiento de Zorua según su modo actual
       const zorua = zoruaStateRef.current;
-      if (zorua.talkTimer > 0) {
+      if (zorua.mode === 'menu') {
+        zorua.isMoving = false;
+        faceZoruaTowardEevee();
+      } else if (zorua.mode === 'talking') {
         zorua.talkTimer = Math.max(0, zorua.talkTimer - dt);
         zorua.isMoving = false;
-        const lookDx = state.x - zorua.x;
-        const lookDy = state.y - zorua.y;
-        if (Math.hypot(lookDx, lookDy) > 0.5) {
-          zorua.direction = vectorToDirection(lookDx, lookDy);
-        }
+        faceZoruaTowardEevee();
         if (zorua.talkTimer === 0) {
-          zorua.pauseTimer = randomZoruaPause();
+          zorua.mode = 'roaming';
+          zorua.pauseTimer = 0.35;
           setZoruaDialog(null);
+          setZoruaModeUi('roaming');
         }
+      } else if (zorua.mode === 'hiding') {
+        // Quieto e inmóvil en Idle mirando hacia abajo detrás del escondite
+        zorua.isMoving = false;
+        zorua.direction = 'down';
       } else if (zorua.target) {
         const zx = zorua.target.x - zorua.x;
         const zy = zorua.target.y - zorua.y;
@@ -403,11 +594,34 @@ export function EeveeForestGame({ onBack }: EeveeForestGameProps) {
         }
       }
 
-      // Comprobar cercanía entre Eevee y Zorua para el indicador discreto
-      const nearZorua = Math.hypot(state.x - zorua.x, state.y - zorua.y) <= ZORUA_INTERACT_RADIUS;
-      if (nearZorua !== state.lastNearZorua) {
-        state.lastNearZorua = nearZorua;
-        setIsNearZorua(nearZorua);
+      // Actualizar partículas de teletransporte
+      if (particlesRef.current.length > 0) {
+        const alive: TeleportParticle[] = [];
+        for (const p of particlesRef.current) {
+          p.life -= dt;
+          if (p.life > 0) {
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.vx *= 0.92;
+            p.vy *= 0.92;
+            alive.push(p);
+          }
+        }
+        particlesRef.current = alive;
+      }
+
+      // Comprobar cercanía entre Eevee y Zorua (sin regalar su escondite desde lejos)
+      const distToZorua = Math.hypot(state.x - zorua.x, state.y - zorua.y);
+      let nextHint: string | null = null;
+      if (zorua.mode === 'roaming' && distToZorua <= ZORUA_INTERACT_RADIUS) {
+        nextHint = 'roaming';
+      } else if (zorua.mode === 'hiding' && distToZorua <= ZORUA_HIDDEN_HINT_RADIUS) {
+        nextHint = 'hiding-close';
+      }
+
+      if (nextHint !== state.lastNearHint) {
+        state.lastNearHint = nextHint;
+        setNearHintText(nextHint);
       }
 
       const isCrouching = crouchToggleRef.current && !state.isMoving;
@@ -422,11 +636,16 @@ export function EeveeForestGame({ onBack }: EeveeForestGameProps) {
       if (nextStatusKey !== state.lastHideKey) {
         state.lastHideKey = nextStatusKey;
         if (cover) {
-          const isBush = cover.kind === 'bush' || cover.kind === 'berry-bush';
+          let detail = 'Detrás de un árbol';
+          if (cover.kind === 'bush' || cover.kind === 'berry-bush') {
+            detail = 'Detrás de un arbusto';
+          } else if (cover.kind === 'rose-bush-red' || cover.kind === 'rose-bush-pink') {
+            detail = 'Detrás de un rosal';
+          }
           setHideStatus({
             hidden: true,
             label: 'Escondido',
-            detail: isBush ? 'Detrás de un arbusto' : 'Detrás de un árbol',
+            detail,
           });
         } else if (isCrouching) {
           setHideStatus({
@@ -469,7 +688,7 @@ export function EeveeForestGame({ onBack }: EeveeForestGameProps) {
         ctx.fillRect(tx, ty + 2 + pulse, 1, 1);
       }
 
-      // 3. Y-sorting: árboles, arbustos, tocones, Eevee y Zorua ordenados por su Y base
+      // 3. Y-sorting: árboles, arbustos, rosales, tocones, Eevee y Zorua ordenados por su Y base
       type RenderEntity =
         | { type: 'eevee'; sortY: number }
         | { type: 'zorua'; sortY: number }
@@ -513,7 +732,16 @@ export function EeveeForestGame({ onBack }: EeveeForestGameProps) {
         }
       }
 
-      // 4. Luciérnagas suaves sobre el claro
+      // 4. Partículas de teletransporte (puff morado/oscuro)
+      for (const p of particlesRef.current) {
+        const alpha = Math.max(0, p.life / p.maxLife);
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = p.color;
+        ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
+      }
+      ctx.globalAlpha = 1;
+
+      // 5. Luciérnagas suaves sobre el claro
       for (const fly of FIREFLIES) {
         const fx = Math.round(fly.baseX + Math.sin(state.animTime * fly.speed + fly.phase) * 8);
         const fy = Math.round(fly.baseY + Math.cos(state.animTime * fly.speed * 1.3 + fly.phase) * 5);
@@ -542,13 +770,39 @@ export function EeveeForestGame({ onBack }: EeveeForestGameProps) {
     const wx = ((e.clientX - rect.left) / rect.width) * WORLD_WIDTH;
     const wy = ((e.clientY - rect.top) / rect.height) * WORLD_HEIGHT;
 
-    // Si el clic cae directamente sobre Zorua, interactuar en lugar de mover a Eevee
     const zorua = zoruaStateRef.current;
-    const hitZorua =
-      Math.abs(wx - zorua.x) <= 18 && wy >= zorua.y - 36 && wy <= zorua.y + 4;
-    if (hitZorua) {
-      triggerZoruaTalk();
-      return;
+    const eevee = eeveePosRef.current;
+
+    if (zorua.mode === 'menu') {
+      closeZoruaMenu();
+    }
+
+    if (zorua.mode === 'roaming') {
+      const hitZorua =
+        Math.abs(wx - zorua.x) <= 18 && wy >= zorua.y - 36 && wy <= zorua.y + 4;
+      if (hitZorua) {
+        openZoruaMenu();
+        return;
+      }
+    } else if (zorua.mode === 'hiding') {
+      // Hitbox generoso alrededor de Zorua o del arbusto/árbol que lo oculta si Eevee está cerca
+      const distToZorua = Math.hypot(eevee.x - zorua.x, eevee.y - zorua.y);
+      const hitZoruaArea =
+        Math.abs(wx - zorua.x) <= 26 && wy >= zorua.y - 40 && wy <= zorua.y + 10;
+
+      const hidingProp = zorua.hiddenSpot
+        ? FOREST_PROPS.find((p) => p.id === zorua.hiddenSpot?.propId)
+        : null;
+      const hitPropArea = hidingProp
+        ? Math.abs(wx - hidingProp.x) <= 28 &&
+          wy >= hidingProp.y - 48 &&
+          wy <= hidingProp.y + 8
+        : false;
+
+      if (distToZorua <= ZORUA_FOUND_RADIUS && (hitZoruaArea || hitPropArea)) {
+        handleFoundZorua();
+        return;
+      }
     }
 
     crouchToggleRef.current = false;
@@ -558,6 +812,9 @@ export function EeveeForestGame({ onBack }: EeveeForestGameProps) {
 
   function setVirtualDir(dx: number, dy: number) {
     if (dx !== 0 || dy !== 0) {
+      if (zoruaStateRef.current.mode === 'menu') {
+        closeZoruaMenu();
+      }
       targetRef.current = null;
       if (crouchToggleRef.current) {
         crouchToggleRef.current = false;
@@ -585,12 +842,27 @@ export function EeveeForestGame({ onBack }: EeveeForestGameProps) {
           <div>
             <h2>Claro de Eevee</h2>
             <p className="eevee-forest-sub">
-              Pasea por el bosque y escóndete detrás de los árboles y arbustos
+              Pasea entre flores y rosales, escóndete y juega al escondite con Zorua
             </p>
           </div>
         </div>
 
         <div className="eevee-status-group" aria-live="polite">
+          {zoruaModeUi === 'hiding' && (
+            <div className="zorua-hiding-hud">
+              <span className="stat-pill pill-hiding-game">
+                🦊 <strong>¡Encuentra a Zorua escondido!</strong>
+              </span>
+              <button
+                type="button"
+                className="retro-btn btn-secondary zorua-surrender-btn"
+                onClick={handleSurrenderHideAndSeek}
+              >
+                Rendirse
+              </button>
+            </div>
+          )}
+
           <span className={`stat-pill ${hideStatus.hidden ? 'pill-hidden-ok' : 'pill-visible'}`}>
             {hideStatus.hidden ? '🌿 ' : '👀 '}
             <strong>{hideStatus.label}</strong> · {hideStatus.detail}
@@ -605,8 +877,49 @@ export function EeveeForestGame({ onBack }: EeveeForestGameProps) {
           height={WORLD_HEIGHT * WORLD_RENDER_SCALE}
           className="eevee-forest-canvas"
           onPointerDown={handleCanvasPointerDown}
-          aria-label="Claro del bosque de Eevee: usa WASD, flechas o haz clic para moverte; pulsa E o haz clic en Zorua para hablar"
+          aria-label="Claro del bosque de Eevee: usa WASD, flechas o haz clic para moverte; pulsa E o haz clic en Zorua para interactuar"
         />
+
+        {zoruaMenuPos && zoruaModeUi === 'menu' && (
+          <div
+            className={`zorua-action-menu ${zoruaMenuPos.below ? 'is-below' : ''}`}
+            style={{
+              left: `${zoruaMenuPos.leftPct}%`,
+              top: `${zoruaMenuPos.topPct}%`,
+            }}
+            role="dialog"
+            aria-label="Opciones de interacción con Zorua"
+            onPointerDown={(e) => e.stopPropagation()}
+          >
+            <div className="zorua-action-menu-head">
+              <span>Zorua</span>
+              <button
+                type="button"
+                className="zorua-menu-close"
+                onClick={closeZoruaMenu}
+                aria-label="Cerrar menú"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="zorua-action-menu-buttons">
+              <button
+                type="button"
+                className="retro-btn btn-secondary zorua-menu-btn"
+                onClick={handleChooseTalk}
+              >
+                Hablar
+              </button>
+              <button
+                type="button"
+                className="retro-btn btn-primary zorua-menu-btn"
+                onClick={handleChooseHideAndSeek}
+              >
+                Jugar al escondite
+              </button>
+            </div>
+          </div>
+        )}
 
         {zoruaDialog && (
           <div
@@ -618,13 +931,21 @@ export function EeveeForestGame({ onBack }: EeveeForestGameProps) {
             role="status"
             aria-live="polite"
           >
-            The game
+            {zoruaDialog.text}
           </div>
         )}
 
-        {isNearZorua && !zoruaDialog && (
+        {nearHintText && !zoruaDialog && zoruaModeUi !== 'menu' && (
           <div className="zorua-interact-hint" aria-live="polite">
-            Pulsa <kbd>E</kbd> o haz clic en Zorua
+            {nearHintText === 'roaming' ? (
+              <>
+                Pulsa <kbd>E</kbd> o haz clic en Zorua
+              </>
+            ) : (
+              <>
+                Pulsa <kbd>E</kbd> o haz clic aquí
+              </>
+            )}
           </div>
         )}
       </div>
@@ -639,7 +960,7 @@ export function EeveeForestGame({ onBack }: EeveeForestGameProps) {
             <kbd>Espacio</kbd> para agacharte
           </span>
           <span>
-            <kbd>E</kbd> / <kbd>Enter</kbd> o <strong>clic en Zorua</strong> para hablar
+            <kbd>E</kbd> / <kbd>Enter</kbd> o <strong>clic en Zorua</strong> para interactuar
           </span>
         </div>
 
