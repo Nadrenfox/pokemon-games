@@ -1,0 +1,17 @@
+{
+  "_nota": "Estructura inicial para categorías personalizadas futuras (ej. pseudo-legendarios, iniciales, fósiles). Agrega aquí listas de IDs de Pokédex Nacional (1-1025).",
+  "categories": [
+    {
+      "id": "pseudo-legendarios",
+      "name": "Pseudo-legendarios",
+      "description": "Especies con total de estadísticas base de 600 y cadena evolutiva de 3 etapas.",
+      "pokemonIds": []
+    },
+    {
+      "id": "iniciales",
+      "name": "Iniciales",
+      "description": "Pokémon iniciales de cada generación y sus evoluciones.",
+      "pokemonIds": []
+    }
+  ]
+}
