@@ -2381,8 +2381,12 @@ body {
   background: #e5e7eb;
 }
 
-.rarity-inicial {
-  background: #bae6fd;
+.rarity-raro {
+  background: #7dd3fc;
+}
+
+.rarity-super-raro {
+  background: #e879f9;
 }
 
 .rarity-legendario {

@@ -1,7 +1,7 @@
 import type { Pokemon } from '../types/pokemon';
-import { getPokemonCategories } from './pokedleLogic';
+import { getPokemonBst, getPokemonCategories } from './pokedleLogic';
 
-export type GachaRarity = 'comun' | 'inicial' | 'legendario' | 'mitico';
+export type GachaRarity = 'comun' | 'raro' | 'super-raro' | 'legendario' | 'mitico';
 
 export interface RarityMeta {
   key: GachaRarity;
@@ -12,9 +12,13 @@ export interface RarityMeta {
 export const GACHA_PULL_COST = 5;
 export const SHINY_CHANCE = 1 / 1000;
 
+// IDs de Eevee y sus evoluciones, contados junto a los iniciales en Súper raro
+const EEVEE_FAMILY_IDS = new Set([133, 134, 135, 136, 196, 197, 470, 471, 700]);
+
 export const RARITY_META: Record<GachaRarity, RarityMeta> = {
-  comun: { key: 'comun', label: 'Común', rateLabel: '98.49%' },
-  inicial: { key: 'inicial', label: 'Inicial', rateLabel: '1%' },
+  comun: { key: 'comun', label: 'Común', rateLabel: '73.49%' },
+  raro: { key: 'raro', label: 'Raro', rateLabel: '25%' },
+  'super-raro': { key: 'super-raro', label: 'Súper raro', rateLabel: '1%' },
   legendario: { key: 'legendario', label: 'Legendario', rateLabel: '0.5%' },
   mitico: { key: 'mitico', label: 'Mítico', rateLabel: '0.01%' },
 };
@@ -22,7 +26,8 @@ export const RARITY_META: Record<GachaRarity, RarityMeta> = {
 export interface GachaPools {
   mitico: Pokemon[];
   legendario: Pokemon[];
-  inicial: Pokemon[];
+  'super-raro': Pokemon[];
+  raro: Pokemon[];
   comun: Pokemon[];
 }
 
@@ -31,16 +36,24 @@ export function getPokemonRarity(pokemon: Pokemon): GachaRarity {
   const categories = getPokemonCategories(pokemon);
   if (categories.includes('Mítico')) return 'mitico';
   if (categories.includes('Legendario')) return 'legendario';
-  if (categories.includes('Inicial')) return 'inicial';
+  if (
+    categories.includes('Pseudo-legendario') ||
+    categories.includes('Inicial') ||
+    EEVEE_FAMILY_IDS.has(pokemon.id)
+  ) {
+    return 'super-raro';
+  }
+  if (getPokemonBst(pokemon) > 500) return 'raro';
   return 'comun';
 }
 
-/** Construye los 4 pools de rareza disjuntos a partir de la Pokédex. */
+/** Construye los 5 pools de rareza disjuntos a partir de la Pokédex. */
 export function buildGachaPools(pokemonList: Pokemon[]): GachaPools {
   const pools: GachaPools = {
     mitico: [],
     legendario: [],
-    inicial: [],
+    'super-raro': [],
+    raro: [],
     comun: [],
   };
 
@@ -65,7 +78,8 @@ export function rollRarity(): GachaRarity {
   const roll = Math.random();
   if (roll < 0.0001) return 'mitico';
   if (roll < 0.0051) return 'legendario';
-  if (roll < 0.0151) return 'inicial';
+  if (roll < 0.0151) return 'super-raro';
+  if (roll < 0.2651) return 'raro';
   return 'comun';
 }
 

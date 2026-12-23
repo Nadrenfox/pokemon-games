@@ -17,7 +17,7 @@ interface GachaGameProps {
   onGoToInventory: () => void;
 }
 
-const RARITY_ORDER: GachaRarity[] = ['comun', 'inicial', 'legendario', 'mitico'];
+const RARITY_ORDER: GachaRarity[] = ['comun', 'raro', 'super-raro', 'legendario', 'mitico'];
 
 export function GachaGame({ pokemonList, pesos, onPull, onGoToInventory }: GachaGameProps) {
   const [lastOutcome, setLastOutcome] = useState<GachaPullOutcome | null>(null);

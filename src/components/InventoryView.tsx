@@ -147,7 +147,8 @@ export function InventoryView({ inventory, pokemonList, onGoToGacha }: Inventory
               >
                 <option value="all">Rareza: Todas</option>
                 <option value="comun">Común</option>
-                <option value="inicial">Inicial</option>
+                <option value="raro">Raro</option>
+                <option value="super-raro">Súper raro</option>
                 <option value="legendario">Legendario</option>
                 <option value="mitico">Mítico</option>
               </select>
