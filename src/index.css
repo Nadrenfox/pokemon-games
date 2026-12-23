@@ -1228,3 +1228,141 @@ body {
   accent-color: #2f823a;
   cursor: pointer;
 }
+
+/* Minijuego Carrera de saltos de Eevee */
+.eevee-runner-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.eevee-runner-hud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.eevee-runner-scores {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.eevee-runner-score {
+  background: #ffffff;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 0.18s ease, transform 0.18s ease;
+}
+
+.eevee-runner-score.is-milestone {
+  background: var(--partial);
+  transform: scale(1.06);
+}
+
+.eevee-runner-best {
+  background: #fef3c7;
+  font-variant-numeric: tabular-nums;
+}
+
+.eevee-runner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.eevee-runner-sfx-btn {
+  padding: 6px 10px;
+  font-size: 0.84rem;
+}
+
+.eevee-runner-frame {
+  background: #7dd3fc;
+}
+
+.eevee-runner-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 360 / 170;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.eevee-runner-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(17, 17, 17, 0.36);
+}
+
+.eevee-runner-overlay--ready {
+  background: rgba(17, 17, 17, 0.12);
+  pointer-events: none;
+}
+
+.eevee-runner-card {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 340px;
+  width: 100%;
+  padding: 16px 20px;
+  background: #fffdf8;
+  color: var(--ink);
+  border: 3px solid var(--border-black);
+  border-radius: 12px;
+  box-shadow: 5px 5px 0 var(--border-black);
+  text-align: center;
+  animation: meme-pop 0.18s ease-out;
+}
+
+.eevee-runner-title {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 900;
+}
+
+.eevee-runner-desc {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.eevee-runner-record-tag {
+  margin: 0;
+  padding: 3px 10px;
+  font-size: 0.8rem;
+  font-weight: 900;
+  background: var(--partial);
+  border: 2px solid var(--border-black);
+  border-radius: 999px;
+}
+
+.eevee-runner-summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  font-size: 0.92rem;
+}
+
+.eevee-runner-card-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 4px;
+}

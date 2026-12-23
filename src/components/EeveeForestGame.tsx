@@ -6,6 +6,7 @@ import {
   type SpriteFrame,
 } from './eevee/eeveeSprites';
 import { resolveZoruaSprite } from './eevee/zoruaSprites';
+import { EeveeRunnerGame } from './EeveeRunnerGame';
 import { ForestMusicControl } from './ForestMusicControl';
 import {
   clampAndCollide,
@@ -252,6 +253,7 @@ export function EeveeForestGame({ onBack }: EeveeForestGameProps) {
   const [zoruaModeUi, setZoruaModeUi] = useState<ZoruaMode>('roaming');
   const [zoruaMenuPos, setZoruaMenuPos] = useState<ZoruaOverlayPos | null>(null);
   const [zoruaDialog, setZoruaDialog] = useState<ZoruaDialogState | null>(null);
+  const [isRunnerOpen, setIsRunnerOpen] = useState(false);
 
   function spawnTeleportBurst(cx: number, cy: number) {
     const burst: TeleportParticle[] = [];
@@ -367,7 +369,48 @@ export function EeveeForestGame({ onBack }: EeveeForestGameProps) {
     setZoruaModeUi('roaming');
   }
 
+  function handleChooseRunner() {
+    const zorua = zoruaStateRef.current;
+    zorua.mode = 'roaming';
+    zorua.hiddenSpot = null;
+    zorua.isMoving = false;
+    zorua.target = null;
+    zorua.pauseTimer = randomZoruaPause();
+
+    keysRef.current.clear();
+    virtualDirRef.current = { dx: 0, dy: 0 };
+    targetRef.current = null;
+    crouchToggleRef.current = false;
+
+    setIsCrouchingUi(false);
+    setNearHintText(null);
+    setZoruaMenuPos(null);
+    setZoruaDialog(null);
+    setZoruaModeUi('roaming');
+    setIsRunnerOpen(true);
+  }
+
+  function handleBackFromRunner() {
+    const zorua = zoruaStateRef.current;
+    zorua.mode = 'roaming';
+    zorua.hiddenSpot = null;
+    zorua.isMoving = false;
+    zorua.pauseTimer = 0.5;
+    zorua.target = pickZoruaTarget(zorua.x, zorua.y);
+    zorua.walkTimer = 2.0;
+
+    keysRef.current.clear();
+    virtualDirRef.current = { dx: 0, dy: 0 };
+    targetRef.current = null;
+
+    setZoruaMenuPos(null);
+    setZoruaDialog(null);
+    setZoruaModeUi('roaming');
+    setIsRunnerOpen(false);
+  }
+
   useEffect(() => {
+    if (isRunnerOpen) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -771,7 +814,7 @@ export function EeveeForestGame({ onBack }: EeveeForestGameProps) {
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onWindowBlur);
     };
-  }, []);
+  }, [isRunnerOpen]);
 
   function handleCanvasPointerDown(e: React.PointerEvent<HTMLCanvasElement>) {
     const canvas = canvasRef.current;
@@ -850,15 +893,17 @@ export function EeveeForestGame({ onBack }: EeveeForestGameProps) {
             ← Volver al Pokédle
           </button>
           <div>
-            <h2>Claro de Eevee</h2>
+            <h2>{isRunnerOpen ? 'Carrera de saltos' : 'Claro de Eevee'}</h2>
             <p className="eevee-forest-sub">
-              Pasea entre flores y rosales, escóndete y juega al escondite con Zorua
+              {isRunnerOpen
+                ? 'Salta rocas y arbustos con Eevee por el sendero del bosque'
+                : 'Pasea entre flores y rosales, escóndete y juega al escondite con Zorua'}
             </p>
           </div>
         </div>
 
         <div className="eevee-status-group" aria-live="polite">
-          {zoruaModeUi === 'hiding' && (
+          {!isRunnerOpen && zoruaModeUi === 'hiding' && (
             <div className="zorua-hiding-hud">
               <span className="stat-pill pill-hiding-game">
                 🦊 <strong>¡Encuentra a Zorua escondido!</strong>
@@ -873,166 +918,181 @@ export function EeveeForestGame({ onBack }: EeveeForestGameProps) {
             </div>
           )}
 
-          <ForestMusicControl isHideAndSeek={zoruaModeUi === 'hiding'} />
+          <ForestMusicControl isHideAndSeek={!isRunnerOpen && zoruaModeUi === 'hiding'} />
 
-          <span className={`stat-pill ${hideStatus.hidden ? 'pill-hidden-ok' : 'pill-visible'}`}>
-            {hideStatus.hidden ? '🌿 ' : '👀 '}
-            <strong>{hideStatus.label}</strong> · {hideStatus.detail}
-          </span>
+          {!isRunnerOpen && (
+            <span className={`stat-pill ${hideStatus.hidden ? 'pill-hidden-ok' : 'pill-visible'}`}>
+              {hideStatus.hidden ? '🌿 ' : '👀 '}
+              <strong>{hideStatus.label}</strong> · {hideStatus.detail}
+            </span>
+          )}
         </div>
       </div>
 
-      <div className="eevee-canvas-frame">
-        <canvas
-          ref={canvasRef}
-          width={WORLD_WIDTH * WORLD_RENDER_SCALE}
-          height={WORLD_HEIGHT * WORLD_RENDER_SCALE}
-          className="eevee-forest-canvas"
-          onPointerDown={handleCanvasPointerDown}
-          aria-label="Claro del bosque de Eevee: usa WASD, flechas o haz clic para moverte; pulsa E o haz clic en Zorua para interactuar"
-        />
+      {isRunnerOpen ? (
+        <EeveeRunnerGame onBackToForest={handleBackFromRunner} />
+      ) : (
+        <>
+          <div className="eevee-canvas-frame">
+            <canvas
+              ref={canvasRef}
+              width={WORLD_WIDTH * WORLD_RENDER_SCALE}
+              height={WORLD_HEIGHT * WORLD_RENDER_SCALE}
+              className="eevee-forest-canvas"
+              onPointerDown={handleCanvasPointerDown}
+              aria-label="Claro del bosque de Eevee: usa WASD, flechas o haz clic para moverte; pulsa E o haz clic en Zorua para interactuar"
+            />
 
-        {zoruaMenuPos && zoruaModeUi === 'menu' && (
-          <div
-            className={`zorua-action-menu ${zoruaMenuPos.below ? 'is-below' : ''}`}
-            style={{
-              left: `${zoruaMenuPos.leftPct}%`,
-              top: `${zoruaMenuPos.topPct}%`,
-            }}
-            role="dialog"
-            aria-label="Opciones de interacción con Zorua"
-            onPointerDown={(e) => e.stopPropagation()}
-          >
-            <div className="zorua-action-menu-head">
-              <span>Zorua</span>
-              <button
-                type="button"
-                className="zorua-menu-close"
-                onClick={closeZoruaMenu}
-                aria-label="Cerrar menú"
+            {zoruaMenuPos && zoruaModeUi === 'menu' && (
+              <div
+                className={`zorua-action-menu ${zoruaMenuPos.below ? 'is-below' : ''}`}
+                style={{
+                  left: `${zoruaMenuPos.leftPct}%`,
+                  top: `${zoruaMenuPos.topPct}%`,
+                }}
+                role="dialog"
+                aria-label="Opciones de interacción con Zorua"
+                onPointerDown={(e) => e.stopPropagation()}
               >
-                ✕
-              </button>
-            </div>
-            <div className="zorua-action-menu-buttons">
-              <button
-                type="button"
-                className="retro-btn btn-secondary zorua-menu-btn"
-                onClick={handleChooseTalk}
-              >
-                Hablar
-              </button>
-              <button
-                type="button"
-                className="retro-btn btn-primary zorua-menu-btn"
-                onClick={handleChooseHideAndSeek}
-              >
-                Jugar al escondite
-              </button>
-            </div>
-          </div>
-        )}
+                <div className="zorua-action-menu-head">
+                  <span>Zorua</span>
+                  <button
+                    type="button"
+                    className="zorua-menu-close"
+                    onClick={closeZoruaMenu}
+                    aria-label="Cerrar menú"
+                  >
+                    ✕
+                  </button>
+                </div>
+                <div className="zorua-action-menu-buttons">
+                  <button
+                    type="button"
+                    className="retro-btn btn-secondary zorua-menu-btn"
+                    onClick={handleChooseTalk}
+                  >
+                    Hablar
+                  </button>
+                  <button
+                    type="button"
+                    className="retro-btn btn-primary zorua-menu-btn"
+                    onClick={handleChooseHideAndSeek}
+                  >
+                    Jugar al escondite
+                  </button>
+                  <button
+                    type="button"
+                    className="retro-btn btn-secondary zorua-menu-btn"
+                    onClick={handleChooseRunner}
+                  >
+                    Carrera de saltos
+                  </button>
+                </div>
+              </div>
+            )}
 
-        {zoruaDialog && (
-          <div
-            className={`zorua-speech-bubble ${zoruaDialog.below ? 'is-below' : ''}`}
-            style={{
-              left: `${zoruaDialog.leftPct}%`,
-              top: `${zoruaDialog.topPct}%`,
-            }}
-            role="status"
-            aria-live="polite"
-          >
-            {zoruaDialog.text}
-          </div>
-        )}
+            {zoruaDialog && (
+              <div
+                className={`zorua-speech-bubble ${zoruaDialog.below ? 'is-below' : ''}`}
+                style={{
+                  left: `${zoruaDialog.leftPct}%`,
+                  top: `${zoruaDialog.topPct}%`,
+                }}
+                role="status"
+                aria-live="polite"
+              >
+                {zoruaDialog.text}
+              </div>
+            )}
 
-        {nearHintText && !zoruaDialog && zoruaModeUi !== 'menu' && (
-          <div className="zorua-interact-hint" aria-live="polite">
-            {nearHintText === 'roaming' ? (
-              <>
-                Pulsa <kbd>E</kbd> o haz clic en Zorua
-              </>
-            ) : (
-              <>
-                Pulsa <kbd>E</kbd> o haz clic aquí
-              </>
+            {nearHintText && !zoruaDialog && zoruaModeUi !== 'menu' && (
+              <div className="zorua-interact-hint" aria-live="polite">
+                {nearHintText === 'roaming' ? (
+                  <>
+                    Pulsa <kbd>E</kbd> o haz clic en Zorua
+                  </>
+                ) : (
+                  <>
+                    Pulsa <kbd>E</kbd> o haz clic aquí
+                  </>
+                )}
+              </div>
             )}
           </div>
-        )}
-      </div>
 
-      <div className="eevee-forest-footer">
-        <div className="eevee-controls-hint">
-          <span>
-            <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> o <strong>Flechas</strong> para
-            caminar
-          </span>
-          <span>
-            <kbd>Espacio</kbd> para agacharte
-          </span>
-          <span>
-            <kbd>E</kbd> / <kbd>Enter</kbd> o <strong>clic en Zorua</strong> para interactuar
-          </span>
-        </div>
+          <div className="eevee-forest-footer">
+            <div className="eevee-controls-hint">
+              <span>
+                <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> o <strong>Flechas</strong>{' '}
+                para caminar
+              </span>
+              <span>
+                <kbd>Espacio</kbd> para agacharte
+              </span>
+              <span>
+                <kbd>E</kbd> / <kbd>Enter</kbd> o <strong>clic en Zorua</strong> para interactuar
+              </span>
+            </div>
 
-        <div className="eevee-touch-controls" aria-label="Controles táctiles">
-          <div className="eevee-dpad">
-            <button
-              type="button"
-              className="retro-btn btn-secondary dpad-up"
-              aria-label="Mover arriba"
-              onPointerDown={() => setVirtualDir(0, -1)}
-              onPointerUp={() => setVirtualDir(0, 0)}
-              onPointerLeave={() => setVirtualDir(0, 0)}
-              onPointerCancel={() => setVirtualDir(0, 0)}
-            >
-              ▲
-            </button>
-            <button
-              type="button"
-              className="retro-btn btn-secondary dpad-left"
-              aria-label="Mover izquierda"
-              onPointerDown={() => setVirtualDir(-1, 0)}
-              onPointerUp={() => setVirtualDir(0, 0)}
-              onPointerLeave={() => setVirtualDir(0, 0)}
-              onPointerCancel={() => setVirtualDir(0, 0)}
-            >
-              ◀
-            </button>
-            <button
-              type="button"
-              className="retro-btn btn-secondary dpad-down"
-              aria-label="Mover abajo"
-              onPointerDown={() => setVirtualDir(0, 1)}
-              onPointerUp={() => setVirtualDir(0, 0)}
-              onPointerLeave={() => setVirtualDir(0, 0)}
-              onPointerCancel={() => setVirtualDir(0, 0)}
-            >
-              ▼
-            </button>
-            <button
-              type="button"
-              className="retro-btn btn-secondary dpad-right"
-              aria-label="Mover derecha"
-              onPointerDown={() => setVirtualDir(1, 0)}
-              onPointerUp={() => setVirtualDir(0, 0)}
-              onPointerLeave={() => setVirtualDir(0, 0)}
-              onPointerCancel={() => setVirtualDir(0, 0)}
-            >
-              ▶
-            </button>
+            <div className="eevee-touch-controls" aria-label="Controles táctiles">
+              <div className="eevee-dpad">
+                <button
+                  type="button"
+                  className="retro-btn btn-secondary dpad-up"
+                  aria-label="Mover arriba"
+                  onPointerDown={() => setVirtualDir(0, -1)}
+                  onPointerUp={() => setVirtualDir(0, 0)}
+                  onPointerLeave={() => setVirtualDir(0, 0)}
+                  onPointerCancel={() => setVirtualDir(0, 0)}
+                >
+                  ▲
+                </button>
+                <button
+                  type="button"
+                  className="retro-btn btn-secondary dpad-left"
+                  aria-label="Mover izquierda"
+                  onPointerDown={() => setVirtualDir(-1, 0)}
+                  onPointerUp={() => setVirtualDir(0, 0)}
+                  onPointerLeave={() => setVirtualDir(0, 0)}
+                  onPointerCancel={() => setVirtualDir(0, 0)}
+                >
+                  ◀
+                </button>
+                <button
+                  type="button"
+                  className="retro-btn btn-secondary dpad-down"
+                  aria-label="Mover abajo"
+                  onPointerDown={() => setVirtualDir(0, 1)}
+                  onPointerUp={() => setVirtualDir(0, 0)}
+                  onPointerLeave={() => setVirtualDir(0, 0)}
+                  onPointerCancel={() => setVirtualDir(0, 0)}
+                >
+                  ▼
+                </button>
+                <button
+                  type="button"
+                  className="retro-btn btn-secondary dpad-right"
+                  aria-label="Mover derecha"
+                  onPointerDown={() => setVirtualDir(1, 0)}
+                  onPointerUp={() => setVirtualDir(0, 0)}
+                  onPointerLeave={() => setVirtualDir(0, 0)}
+                  onPointerCancel={() => setVirtualDir(0, 0)}
+                >
+                  ▶
+                </button>
+              </div>
+
+              <button
+                type="button"
+                className={`retro-btn ${isCrouchingUi ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={handleToggleCrouch}
+              >
+                {isCrouchingUi ? 'Levantarse' : 'Agacharse'}
+              </button>
+            </div>
           </div>
-
-          <button
-            type="button"
-            className={`retro-btn ${isCrouchingUi ? 'btn-primary' : 'btn-secondary'}`}
-            onClick={handleToggleCrouch}
-          >
-            {isCrouchingUi ? 'Levantarse' : 'Agacharse'}
-          </button>
-        </div>
-      </div>
+        </>
+      )}
     </section>
   );
 }
