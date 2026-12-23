@@ -80,8 +80,8 @@ export function GachaGame({
             </p>
           </div>
 
-          <div className="gacha-balance-box" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px' }}>
-            <div className="gacha-balance-pills">
+          <div className="gacha-balance-box">
+            <div className="gacha-balance-pills" style={{ alignItems: 'center' }}>
               <span className="coin-pill coin-pill--lg">
                 <PokeCoinIcon size={22} />
                 <span>
@@ -94,12 +94,12 @@ export function GachaGame({
                   <strong>{sparkPoints}</strong> Puntos Gacha
                 </span>
               </span>
+              <LoopMusicControl
+                src="/gacha-music.mp3"
+                playing
+                ariaLabel="Control de música del Gacha"
+              />
             </div>
-            <LoopMusicControl
-              src="/gacha-music.mp3"
-              playing
-              ariaLabel="Control de música del Gacha"
-            />
           </div>
         </div>
 
