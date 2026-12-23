@@ -28,7 +28,7 @@ body {
 }
 
 .app-shell {
-  max-width: 1060px;
+  max-width: 1180px;
   margin: 0 auto;
   padding: 16px 16px 40px;
 }
@@ -481,11 +481,12 @@ body {
 /* Tablero estilo Pokédle */
 .board-scroll {
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   padding-bottom: 8px;
 }
 
 .guess-board {
-  min-width: 760px;
+  min-width: 960px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -494,8 +495,14 @@ body {
 .guess-header-row,
 .guess-row {
   display: grid;
-  grid-template-columns: repeat(8, minmax(86px, 1fr));
-  gap: 8px;
+  grid-template-columns:
+    minmax(90px, 1.05fr)
+    repeat(3, minmax(76px, 0.9fr))
+    minmax(90px, 1fr)
+    repeat(4, minmax(76px, 0.9fr))
+    minmax(72px, 0.85fr)
+    minmax(108px, 1.25fr);
+  gap: 6px;
 }
 
 .guess-header-cell {
@@ -540,7 +547,7 @@ body {
   padding: 6px;
   text-align: center;
   font-weight: 800;
-  font-size: 0.88rem;
+  font-size: 0.84rem;
   line-height: 1.15;
   box-shadow: 2px 2px 0 rgba(17, 17, 17, 0.25);
 }

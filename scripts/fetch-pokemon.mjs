@@ -1,9 +1,10 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const OUTPUT_PATH = path.resolve(__dirname, '../src/data/pokemon.json');
+const CATEGORIES_PATH = path.resolve(__dirname, '../src/data/categories.json');
 
 const BASE_URL = 'https://pokeapi.co/api/v2';
 const TOTAL_SPECIES = 1025;
@@ -96,17 +97,83 @@ function extractIdFromUrl(url) {
   return match ? Number(match[1]) : null;
 }
 
-function findEvolutionStage(node, targetSpeciesId, depth = 1) {
+function resolveEvolutionMethod(details) {
+  if (!details) return 'Especial';
+
+  const triggerName = details.trigger?.name ?? '';
+  if (triggerName === 'trade') return 'Intercambio';
+
+  if (triggerName === 'use-item') {
+    const itemName = details.item?.name ?? '';
+    return itemName.includes('stone') ? 'Piedra' : 'Especial';
+  }
+
+  if (details.min_happiness || details.min_affection) {
+    return 'Amistad';
+  }
+
+  // Verificar si es subida de nivel directa sin condiciones especiales complejas
+  const hasSpecialCondition = Boolean(
+    details.held_item ||
+      details.known_move ||
+      details.known_move_type ||
+      details.location ||
+      details.needs_overworld_rain ||
+      details.party_species ||
+      details.party_type ||
+      details.turn_upside_down ||
+      details.min_beauty ||
+      (details.relative_physical_stats !== null && details.relative_physical_stats !== undefined)
+  );
+
+  if (details.min_level && !hasSpecialCondition) {
+    return 'Nivel';
+  }
+
+  return 'Especial';
+}
+
+function findEvolutionInfo(node, targetSpeciesId, depth = 1) {
   if (!node) return null;
   const currentId = extractIdFromUrl(node.species?.url ?? '');
   if (currentId === targetSpeciesId) {
-    return Math.min(depth, 3);
+    return {
+      stage: Math.min(depth, 3),
+      method: depth === 1 ? 'Base' : resolveEvolutionMethod(node.evolution_details?.[0]),
+    };
   }
   for (const child of node.evolves_to ?? []) {
-    const found = findEvolutionStage(child, targetSpeciesId, depth + 1);
+    const found = findEvolutionInfo(child, targetSpeciesId, depth + 1);
     if (found !== null) return found;
   }
   return null;
+}
+
+async function loadCategoryMap() {
+  const raw = await readFile(CATEGORIES_PATH, 'utf8');
+  const parsed = JSON.parse(raw);
+  const map = new Map();
+
+  for (const cat of parsed.categories ?? []) {
+    for (const pokemonId of cat.pokemonIds ?? []) {
+      if (!map.has(pokemonId)) {
+        map.set(pokemonId, []);
+      }
+      map.get(pokemonId).push(cat.name);
+    }
+  }
+
+  return map;
+}
+
+function buildCategories(id, categoryMap, isLegendary, isMythical, isBaby) {
+  const result = [...(categoryMap.get(id) ?? [])];
+  if (isLegendary) result.push('Legendario');
+  if (isMythical) result.push('Mítico');
+  if (isBaby) result.push('Bebé');
+
+  const unique = [...new Set(result)];
+  return unique.length > 0 ? unique : ['Normal'];
 }
 
 function capitalizeFallback(slug) {
@@ -122,7 +189,7 @@ function getSpanishName(speciesData) {
   return capitalizeFallback(speciesData.name ?? '');
 }
 
-async function fetchSinglePokemon(id) {
+async function fetchSinglePokemon(id, categoryMap) {
   const speciesData = await fetchJson(`${BASE_URL}/pokemon-species/${id}`);
 
   // Seleccionar la variedad base (is_default) para evitar formas regionales, megas o Gigamax
@@ -141,9 +208,14 @@ async function fetchSinglePokemon(id) {
   const type1 = TYPE_MAP[rawType1] ?? capitalizeFallback(rawType1);
   const type2 = rawType2 ? (TYPE_MAP[rawType2] ?? capitalizeFallback(rawType2)) : 'Ninguno';
 
-  const evolutionStage = chainData?.chain
-    ? (findEvolutionStage(chainData.chain, id) ?? 1)
-    : 1;
+  const evolutionInfo = chainData?.chain ? findEvolutionInfo(chainData.chain, id) : null;
+  const evolutionStage = evolutionInfo?.stage ?? 1;
+  const evolutionMethod = evolutionInfo?.method ?? 'Base';
+
+  const bst = (pokemonData.stats ?? []).reduce(
+    (sum, stat) => sum + (Number(stat.base_stat) || 0),
+    0
+  );
 
   const generation = GENERATION_MAP[speciesData.generation?.name] ?? 1;
   const color = COLOR_MAP[speciesData.color?.name] ?? capitalizeFallback(speciesData.color?.name ?? 'Gris');
@@ -153,25 +225,34 @@ async function fetchSinglePokemon(id) {
     pokemonData.sprites?.other?.['official-artwork']?.front_default ??
     '';
 
+  const isLegendary = Boolean(speciesData.is_legendary);
+  const isMythical = Boolean(speciesData.is_mythical);
+  const isBaby = Boolean(speciesData.is_baby);
+
   return {
     id,
     name: getSpanishName(speciesData),
     type1,
     type2,
     evolutionStage,
+    evolutionMethod,
     generation,
     weightKg: Math.round(pokemonData.weight) / 10,
     heightM: Math.round(pokemonData.height) / 10,
     color,
+    bst,
     sprite,
-    isLegendary: Boolean(speciesData.is_legendary),
-    isMythical: Boolean(speciesData.is_mythical),
+    isLegendary,
+    isMythical,
+    isBaby,
+    categories: buildCategories(id, categoryMap, isLegendary, isMythical, isBaby),
   };
 }
 
 async function main() {
   console.log(`Descargando ${TOTAL_SPECIES} especies base desde PokéAPI (concurrencia: ${CONCURRENCY})...`);
   const startedAt = Date.now();
+  const categoryMap = await loadCategoryMap();
   const results = new Array(TOTAL_SPECIES);
   let nextId = 1;
   let completed = 0;
@@ -181,7 +262,7 @@ async function main() {
       const currentId = nextId++;
       if (currentId > TOTAL_SPECIES) return;
 
-      const pokemon = await fetchSinglePokemon(currentId);
+      const pokemon = await fetchSinglePokemon(currentId, categoryMap);
       results[currentId - 1] = pokemon;
       completed += 1;
 

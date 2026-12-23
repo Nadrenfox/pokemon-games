@@ -1,6 +1,12 @@
 import { useMemo, useState } from 'react';
 import type { GuessEntry, Pokemon } from '../types/pokemon';
-import { evaluateGuess, formatPokedexId } from '../utils/pokedleLogic';
+import {
+  evaluateGuess,
+  formatPokedexId,
+  getPokemonBst,
+  getPokemonCategories,
+  getPokemonEvolutionMethod,
+} from '../utils/pokedleLogic';
 import { lanzarConfeti, reproducirFanfarria } from '../utils/celebration';
 import { GuessRow } from './GuessRow';
 import { PokemonAutocomplete } from './PokemonAutocomplete';
@@ -18,10 +24,13 @@ const COLUMNS = [
   'Tipo 1',
   'Tipo 2',
   'Etapa evolutiva',
+  'Método evolutivo',
   'Generación',
   'Peso',
   'Altura',
   'Color',
+  'BST',
+  'Categoría',
 ];
 
 type GenerationFilter = 'all' | '1-5' | '1-7' | number;
@@ -277,9 +286,11 @@ export function PokedleGame({ pokemonList, isActive = true }: PokedleGameProps) 
                     {selectedSecret.type2 === 'Ninguno'
                       ? selectedSecret.type1
                       : `${selectedSecret.type1} / ${selectedSecret.type2}`}{' '}
-                    · Etapa {selectedSecret.evolutionStage} · Gen {selectedSecret.generation} ·{' '}
+                    · Etapa {selectedSecret.evolutionStage} (
+                    {getPokemonEvolutionMethod(selectedSecret)}) · Gen {selectedSecret.generation} ·{' '}
                     {selectedSecret.weightKg.toFixed(1)} kg · {selectedSecret.heightM.toFixed(1)} m ·{' '}
-                    {selectedSecret.color}
+                    {selectedSecret.color} · BST {getPokemonBst(selectedSecret)} ·{' '}
+                    {getPokemonCategories(selectedSecret).join(' / ')}
                   </p>
                   <p className="result-attempts">
                     {phase === 'won'
@@ -297,7 +308,7 @@ export function PokedleGame({ pokemonList, isActive = true }: PokedleGameProps) 
               <i className="legend-swatch cell-exact" /> Exacto
             </span>
             <span className="legend-item">
-              <i className="legend-swatch cell-partial" /> Parcial (otro tipo)
+              <i className="legend-swatch cell-partial" /> Parcial (tipo o categoría)
             </span>
             <span className="legend-item">
               <i className="legend-swatch cell-miss" /> No coincide

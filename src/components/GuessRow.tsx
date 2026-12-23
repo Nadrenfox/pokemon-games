@@ -1,5 +1,10 @@
 import type { CellComparison, GuessEntry } from '../types/pokemon';
-import { formatPokedexId } from '../utils/pokedleLogic';
+import {
+  formatPokedexId,
+  getPokemonBst,
+  getPokemonCategories,
+  getPokemonEvolutionMethod,
+} from '../utils/pokedleLogic';
 
 interface GuessRowProps {
   entry: GuessEntry;
@@ -63,7 +68,12 @@ export function GuessRow({ entry }: GuessRowProps) {
         </span>
       </div>
 
-      {/* Columna 5: Generación */}
+      {/* Columna 5: Método evolutivo */}
+      <div className={`guess-cell ${getStatusClass(comparison.evolutionMethod)}`} role="cell">
+        <span className="cell-value">{getPokemonEvolutionMethod(pokemon)}</span>
+      </div>
+
+      {/* Columna 6: Generación */}
       <div className={`guess-cell ${getStatusClass(comparison.generation)}`} role="cell">
         <ArrowWatermark direction={comparison.generation.direction} />
         <span className="cell-value">
@@ -72,21 +82,35 @@ export function GuessRow({ entry }: GuessRowProps) {
         </span>
       </div>
 
-      {/* Columna 6: Peso */}
+      {/* Columna 7: Peso */}
       <div className={`guess-cell ${getStatusClass(comparison.weightKg)}`} role="cell">
         <ArrowWatermark direction={comparison.weightKg.direction} />
         <span className="cell-value">{pokemon.weightKg.toFixed(1)} kg</span>
       </div>
 
-      {/* Columna 7: Altura */}
+      {/* Columna 8: Altura */}
       <div className={`guess-cell ${getStatusClass(comparison.heightM)}`} role="cell">
         <ArrowWatermark direction={comparison.heightM.direction} />
         <span className="cell-value">{pokemon.heightM.toFixed(1)} m</span>
       </div>
 
-      {/* Columna 8: Color */}
+      {/* Columna 9: Color */}
       <div className={`guess-cell ${getStatusClass(comparison.color)}`} role="cell">
         <span className="cell-value">{pokemon.color}</span>
+      </div>
+
+      {/* Columna 10: BST */}
+      <div className={`guess-cell ${getStatusClass(comparison.bst)}`} role="cell">
+        <ArrowWatermark direction={comparison.bst.direction} />
+        <span className="cell-value">
+          {getPokemonBst(pokemon)}
+          <ArrowInline direction={comparison.bst.direction} />
+        </span>
+      </div>
+
+      {/* Columna 11: Categoría */}
+      <div className={`guess-cell ${getStatusClass(comparison.category)}`} role="cell">
+        <span className="cell-value">{getPokemonCategories(pokemon).join(' / ')}</span>
       </div>
     </div>
   );
