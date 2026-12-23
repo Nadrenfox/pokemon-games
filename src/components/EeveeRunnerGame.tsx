@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { EEVEE_FRAMES, type SpriteFrame } from './eevee/eeveeSprites';
+import { PokeCoinIcon } from './PokeCoinIcon';
 
 interface EeveeRunnerGameProps {
   onBackToForest: () => void;
+  onEarnPesos?: (amount: number) => void;
 }
 
 type RunnerPhase = 'ready' | 'playing' | 'gameover';
@@ -247,9 +249,10 @@ function playRetroTone(
   }
 }
 
-export function EeveeRunnerGame({ onBackToForest }: EeveeRunnerGameProps) {
+export function EeveeRunnerGame({ onBackToForest, onEarnPesos }: EeveeRunnerGameProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
+  const rewardGrantedRef = useRef(false);
 
   const [phase, setPhase] = useState<RunnerPhase>('ready');
   const [scoreUi, setScoreUi] = useState(0);
@@ -257,6 +260,10 @@ export function EeveeRunnerGame({ onBackToForest }: EeveeRunnerGameProps) {
   const [isNewRecord, setIsNewRecord] = useState(false);
   const [milestoneFlash, setMilestoneFlash] = useState(false);
   const [sfxMuted, setSfxMuted] = useState(false);
+  const [lastEarnedPesos, setLastEarnedPesos] = useState(0);
+
+  const onEarnPesosRef = useRef(onEarnPesos);
+  onEarnPesosRef.current = onEarnPesos;
 
   const sfxMutedRef = useRef(sfxMuted);
   sfxMutedRef.current = sfxMuted;
@@ -285,6 +292,7 @@ export function EeveeRunnerGame({ onBackToForest }: EeveeRunnerGameProps) {
 
   const resetRun = useCallback((startImmediately: boolean) => {
     const g = gameRef.current;
+    rewardGrantedRef.current = false;
     g.phase = startImmediately ? 'playing' : 'ready';
     g.eeveeY = GROUND_Y;
     g.vy = 0;
@@ -300,6 +308,7 @@ export function EeveeRunnerGame({ onBackToForest }: EeveeRunnerGameProps) {
     setScoreUi(0);
     setIsNewRecord(false);
     setMilestoneFlash(false);
+    setLastEarnedPesos(0);
   }, []);
 
   const triggerJumpOrStart = useCallback(() => {
@@ -508,6 +517,14 @@ export function EeveeRunnerGame({ onBackToForest }: EeveeRunnerGameProps) {
               saveBestScore(g.score);
               setBestScoreUi(g.score);
               setIsNewRecord(true);
+            }
+            if (!rewardGrantedRef.current) {
+              rewardGrantedRef.current = true;
+              const earned = Math.floor(g.score / 5);
+              setLastEarnedPesos(earned);
+              if (earned > 0) {
+                onEarnPesosRef.current?.(earned);
+              }
             }
             setPhase('gameover');
             break;
@@ -738,6 +755,18 @@ export function EeveeRunnerGame({ onBackToForest }: EeveeRunnerGameProps) {
                 <span>
                   Mejor: <strong>{bestScoreUi}</strong>
                 </span>
+              </div>
+              <div className="eevee-runner-reward">
+                {lastEarnedPesos > 0 ? (
+                  <span className="coin-pill">
+                    <PokeCoinIcon size={16} />
+                    <strong>+{lastEarnedPesos} pesos</strong>
+                  </span>
+                ) : (
+                  <span className="eevee-runner-no-reward">
+                    0 pesos (5 pts = 1 peso)
+                  </span>
+                )}
               </div>
               <div className="eevee-runner-card-buttons">
                 <button

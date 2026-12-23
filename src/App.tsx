@@ -1,25 +1,38 @@
 import { useState } from 'react';
 import pokemonData from './data/pokemon.json';
 import type { Pokemon } from './types/pokemon';
-import { PokedleGame } from './components/PokedleGame';
+import { useAccount } from './hooks/useAccount';
+import { AccountModal } from './components/AccountModal';
 import { EeveeForestGame } from './components/EeveeForestGame';
+import { GachaGame } from './components/GachaGame';
+import { InventoryView } from './components/InventoryView';
 import { MemeButton } from './components/MemeButton';
+import { PokeCoinIcon } from './components/PokeCoinIcon';
+import { PokedleGame } from './components/PokedleGame';
 
-type GameId = 'pokedle' | 'eevee-forest';
+type GameId = 'pokedle' | 'gacha' | 'inventory' | 'eevee-forest';
 
-interface GameDefinition {
-  id: GameId;
+interface NavTab {
+  id: Exclude<GameId, 'eevee-forest'>;
   title: string;
   subtitle: string;
-  available: boolean;
 }
 
-const GAMES: GameDefinition[] = [
+const NAV_TABS: NavTab[] = [
   {
     id: 'pokedle',
     title: 'Adivina el Pokémon',
-    subtitle: 'Pokédle clásico 1v1 (Gen 1-9)',
-    available: true,
+    subtitle: 'Pokédle clásico 1v1',
+  },
+  {
+    id: 'gacha',
+    title: 'Gacha',
+    subtitle: 'Invoca con pesos',
+  },
+  {
+    id: 'inventory',
+    title: 'Inventario',
+    subtitle: 'Tu colección',
   },
 ];
 
@@ -27,6 +40,21 @@ const POKEMON_LIST = pokemonData as Pokemon[];
 
 export function App() {
   const [activeGame, setActiveGame] = useState<GameId>('pokedle');
+  const [accountModalOpen, setAccountModalOpen] = useState(false);
+
+  const {
+    activeAccount,
+    accountList,
+    loginOrCreateUser,
+    switchAccount,
+    addPesos,
+    spendAndPull,
+    exportActiveAccount,
+    importAccountFromText,
+  } = useAccount();
+
+  const isOnboarding = activeAccount === null;
+  const pesos = activeAccount?.pesos ?? 0;
 
   return (
     <div className={`app-shell ${activeGame === 'eevee-forest' ? 'app-shell--forest' : ''}`}>
@@ -39,31 +67,69 @@ export function App() {
           </div>
         </div>
 
-        <nav className="hub-nav" aria-label="Selector de juegos">
-          {GAMES.map((game) => (
+        <nav className="hub-nav" aria-label="Navegación principal">
+          {NAV_TABS.map((tab) => (
             <button
-              key={game.id}
+              key={tab.id}
               type="button"
-              className={`hub-tab ${activeGame === game.id ? 'is-active' : ''}`}
-              onClick={() => setActiveGame(game.id)}
+              className={`hub-tab ${activeGame === tab.id ? 'is-active' : ''}`}
+              onClick={() => setActiveGame(tab.id)}
             >
-              <span className="hub-tab-title">{game.title}</span>
-              <span className="hub-tab-sub">{game.subtitle}</span>
+              <span className="hub-tab-title">{tab.title}</span>
+              <span className="hub-tab-sub">{tab.subtitle}</span>
             </button>
           ))}
-          <div className="hub-tab is-upcoming" aria-disabled="true">
-            <span className="hub-tab-title">Próximos modos</span>
-            <span className="hub-tab-sub">Categorías y más retos</span>
-          </div>
         </nav>
+
+        <button
+          type="button"
+          className="account-header-pill"
+          onClick={() => setAccountModalOpen(true)}
+          aria-label="Abrir panel de cuenta y pesos"
+          title="Cambiar de usuario, exportar o importar cuenta"
+        >
+          <span className="account-header-user">
+            {activeAccount ? activeAccount.username : 'Elegir usuario'}
+          </span>
+          <span className="account-header-divider" aria-hidden="true" />
+          <span className="account-header-coins">
+            <PokeCoinIcon size={18} />
+            <strong>{pesos}</strong>
+          </span>
+        </button>
       </header>
 
       <main className="main-content">
         <div hidden={activeGame !== 'pokedle'}>
-          <PokedleGame pokemonList={POKEMON_LIST} isActive={activeGame === 'pokedle'} />
+          <PokedleGame
+            pokemonList={POKEMON_LIST}
+            isActive={activeGame === 'pokedle'}
+            onEarnPesos={addPesos}
+          />
         </div>
+
+        {activeGame === 'gacha' && (
+          <GachaGame
+            pokemonList={POKEMON_LIST}
+            pesos={pesos}
+            onPull={(count) => spendAndPull(count, POKEMON_LIST)}
+            onGoToInventory={() => setActiveGame('inventory')}
+          />
+        )}
+
+        {activeGame === 'inventory' && (
+          <InventoryView
+            inventory={activeAccount?.inventory ?? []}
+            pokemonList={POKEMON_LIST}
+            onGoToGacha={() => setActiveGame('gacha')}
+          />
+        )}
+
         {activeGame === 'eevee-forest' && (
-          <EeveeForestGame onBack={() => setActiveGame('pokedle')} />
+          <EeveeForestGame
+            onBack={() => setActiveGame('pokedle')}
+            onEarnPesos={addPesos}
+          />
         )}
       </main>
 
@@ -81,6 +147,18 @@ export function App() {
       )}
 
       {activeGame === 'pokedle' && <MemeButton />}
+
+      <AccountModal
+        isOpen={isOnboarding || accountModalOpen}
+        isOnboarding={isOnboarding}
+        activeAccount={activeAccount}
+        accountList={accountList}
+        onClose={() => setAccountModalOpen(false)}
+        onCreateOrSwitch={loginOrCreateUser}
+        onSwitchExisting={switchAccount}
+        onExport={exportActiveAccount}
+        onImportJson={importAccountFromText}
+      />
     </div>
   );
 }

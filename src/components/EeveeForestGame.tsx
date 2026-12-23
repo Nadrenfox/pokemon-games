@@ -8,6 +8,7 @@ import {
 import { resolveZoruaSprite } from './eevee/zoruaSprites';
 import { EeveeRunnerGame } from './EeveeRunnerGame';
 import { ForestMusicControl } from './ForestMusicControl';
+import { PokeCoinIcon } from './PokeCoinIcon';
 import {
   clampAndCollide,
   createGroundCanvas,
@@ -24,6 +25,7 @@ import {
 
 interface EeveeForestGameProps {
   onBack: () => void;
+  onEarnPesos?: (amount: number) => void;
 }
 
 type HideStatus =
@@ -220,7 +222,7 @@ function drawCharacterSprite(
   ctx.restore();
 }
 
-export function EeveeForestGame({ onBack }: EeveeForestGameProps) {
+export function EeveeForestGame({ onBack, onEarnPesos }: EeveeForestGameProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const shellRef = useRef<HTMLElement>(null);
   const keysRef = useRef<Set<string>>(new Set());
@@ -228,6 +230,7 @@ export function EeveeForestGame({ onBack }: EeveeForestGameProps) {
   const targetRef = useRef<{ x: number; y: number } | null>(null);
   const crouchToggleRef = useRef<boolean>(false);
   const particlesRef = useRef<TeleportParticle[]>([]);
+  const toastTimerRef = useRef<number | null>(null);
 
   // Estado mutable compartido entre el bucle del canvas y los eventos de clic/teclado
   const eeveePosRef = useRef({ x: 176, y: 132 });
@@ -256,6 +259,7 @@ export function EeveeForestGame({ onBack }: EeveeForestGameProps) {
   const [zoruaDialog, setZoruaDialog] = useState<ZoruaDialogState | null>(null);
   const [isRunnerOpen, setIsRunnerOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [rewardToast, setRewardToast] = useState<string | null>(null);
 
   /** Sale de la Fullscreen API nativa y libera el bloqueo de orientación si estaban activos. */
   function releaseNativeFullscreen() {
@@ -341,6 +345,9 @@ export function EeveeForestGame({ onBack }: EeveeForestGameProps) {
     return () => {
       document.removeEventListener('fullscreenchange', onFullscreenChange);
       document.removeEventListener('webkitfullscreenchange', onFullscreenChange);
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
       releaseNativeFullscreen();
     };
   }, []);
@@ -445,6 +452,15 @@ export function EeveeForestGame({ onBack }: EeveeForestGameProps) {
     spawnTeleportBurst(zorua.x, zorua.y);
     const phrase = pickFoundZoruaMessage();
     startZoruaSpeech(phrase, ZORUA_FOUND_TALK_DURATION);
+    onEarnPesos?.(10);
+    setRewardToast('+10 pesos');
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setRewardToast(null);
+      toastTimerRef.current = null;
+    }, 2600);
   }
 
   function handleSurrenderHideAndSeek() {
@@ -1034,7 +1050,7 @@ export function EeveeForestGame({ onBack }: EeveeForestGameProps) {
       </div>
 
       {isRunnerOpen ? (
-        <EeveeRunnerGame onBackToForest={handleBackFromRunner} />
+        <EeveeRunnerGame onBackToForest={handleBackFromRunner} onEarnPesos={onEarnPesos} />
       ) : (
         <>
           <div className="eevee-canvas-stage">
@@ -1047,6 +1063,13 @@ export function EeveeForestGame({ onBack }: EeveeForestGameProps) {
               onPointerDown={handleCanvasPointerDown}
               aria-label="Claro del bosque de Eevee: usa WASD, flechas o haz clic para moverte; pulsa E o haz clic en Zorua para interactuar"
             />
+
+            {rewardToast && (
+              <div className="forest-reward-toast" role="status" aria-live="polite">
+                <PokeCoinIcon size={16} />
+                <span>{rewardToast}</span>
+              </div>
+            )}
 
             {zoruaMenuPos && zoruaModeUi === 'menu' && (
               <div

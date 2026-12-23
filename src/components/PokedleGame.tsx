@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { GuessEntry, Pokemon } from '../types/pokemon';
 import {
   evaluateGuess,
@@ -11,10 +11,12 @@ import { lanzarConfeti, reproducirFanfarria } from '../utils/celebration';
 import { GuessRow } from './GuessRow';
 import { PokemonAutocomplete } from './PokemonAutocomplete';
 import { LoopMusicControl } from './ForestMusicControl';
+import { PokeCoinIcon } from './PokeCoinIcon';
 
 interface PokedleGameProps {
   pokemonList: Pokemon[];
   isActive?: boolean;
+  onEarnPesos?: (amount: number) => void;
 }
 
 type GamePhase = 'setup' | 'playing' | 'won' | 'revealed';
@@ -53,12 +55,13 @@ function matchesGenerationFilter(generation: number, filter: GenerationFilter): 
   return generation === filter;
 }
 
-export function PokedleGame({ pokemonList, isActive = true }: PokedleGameProps) {
+export function PokedleGame({ pokemonList, isActive = true, onEarnPesos }: PokedleGameProps) {
   const [phase, setPhase] = useState<GamePhase>('setup');
   const [selectedSecret, setSelectedSecret] = useState<Pokemon | null>(null);
   const [isRandomPick, setIsRandomPick] = useState(false);
   const [generationFilter, setGenerationFilter] = useState<GenerationFilter>('all');
   const [guesses, setGuesses] = useState<GuessEntry[]>([]);
+  const rewardGrantedRef = useRef(false);
 
   const guessedIds = useMemo(
     () => new Set(guesses.map((entry) => entry.pokemon.id)),
@@ -90,6 +93,7 @@ export function PokedleGame({ pokemonList, isActive = true }: PokedleGameProps) 
 
   function handleStartGame() {
     if (!selectedSecret) return;
+    rewardGrantedRef.current = false;
     setGuesses([]);
     setPhase('playing');
   }
@@ -104,6 +108,10 @@ export function PokedleGame({ pokemonList, isActive = true }: PokedleGameProps) 
 
     if (entry.isWin) {
       setPhase('won');
+      if (isRandomPick && !rewardGrantedRef.current) {
+        rewardGrantedRef.current = true;
+        onEarnPesos?.(30);
+      }
       // Celebración: confeti + fanfarria
       lanzarConfeti();
       reproducirFanfarria();
@@ -116,6 +124,7 @@ export function PokedleGame({ pokemonList, isActive = true }: PokedleGameProps) 
   }
 
   function handleNewGame() {
+    rewardGrantedRef.current = false;
     setPhase('setup');
     setSelectedSecret(null);
     setIsRandomPick(false);
@@ -297,6 +306,20 @@ export function PokedleGame({ pokemonList, isActive = true }: PokedleGameProps) 
                       ? `Resuelto en ${guesses.length} ${guesses.length === 1 ? 'intento' : 'intentos'}.`
                       : `Intentos realizados: ${guesses.length}.`}
                   </p>
+                  {phase === 'won' && (
+                    <p className="result-reward">
+                      {isRandomPick ? (
+                        <span className="coin-pill">
+                          <PokeCoinIcon size={17} />
+                          Recompensa: <strong>+30 pesos</strong>
+                        </span>
+                      ) : (
+                        <span className="result-reward-manual">
+                          Modo manual: sin recompensa de pesos
+                        </span>
+                      )}
+                    </p>
+                  )}
                 </div>
               </div>
             )}
