@@ -1,28 +1,47 @@
 import { useState } from 'react';
-import type { GachaPullOutcome } from '../hooks/useAccount';
+import type { GachaPullOutcome, SparkRedeemResult } from '../hooks/useAccount';
 import type { Pokemon } from '../types/pokemon';
+import type { CollectedPokemon } from '../utils/accountStore';
 import {
   GACHA_PULL_COST,
   getPokemonSpriteUrl,
   RARITY_META,
+  SPARK_MAX_TIER_COST,
+  SPARK_TIERS,
   type GachaRarity,
+  type SparkTierCost,
+  type SparkTierMeta,
 } from '../utils/gachaLogic';
 import { formatPokedexId } from '../utils/pokedleLogic';
 import { PokeCoinIcon } from './PokeCoinIcon';
 import { LoopMusicControl } from './ForestMusicControl';
+import { SparkModal } from './SparkModal';
 
 interface GachaGameProps {
   pokemonList: Pokemon[];
   pesos: number;
+  sparkPoints: number;
+  inventory: CollectedPokemon[];
   onPull: (count: 1 | 6) => GachaPullOutcome | null;
+  onRedeemSpark: (pokemonId: number, cost: SparkTierCost) => SparkRedeemResult;
   onGoToInventory: () => void;
 }
 
 const RARITY_ORDER: GachaRarity[] = ['comun', 'raro', 'super-raro', 'legendario', 'mitico'];
 
-export function GachaGame({ pokemonList, pesos, onPull, onGoToInventory }: GachaGameProps) {
+export function GachaGame({
+  pokemonList,
+  pesos,
+  sparkPoints,
+  inventory,
+  onPull,
+  onRedeemSpark,
+  onGoToInventory,
+}: GachaGameProps) {
   const [lastOutcome, setLastOutcome] = useState<GachaPullOutcome | null>(null);
   const [pullSeq, setPullSeq] = useState(0);
+  const [activeSparkTier, setActiveSparkTier] = useState<SparkTierMeta | null>(null);
+  const [sparkNotice, setSparkNotice] = useState<string | null>(null);
 
   const canPullOne = pesos >= GACHA_PULL_COST && pokemonList.length > 0;
   const canPullSix = pesos >= GACHA_PULL_COST * 6 && pokemonList.length > 0;
@@ -32,6 +51,18 @@ export function GachaGame({ pokemonList, pesos, onPull, onGoToInventory }: Gacha
     if (!outcome) return;
     setLastOutcome(outcome);
     setPullSeq((prev) => prev + 1);
+    setSparkNotice(null);
+  }
+
+  function handleRedeemSpark(pokemonId: number, cost: SparkTierCost): SparkRedeemResult {
+    const result = onRedeemSpark(pokemonId, cost);
+    if (result.ok) {
+      setActiveSparkTier(null);
+      setSparkNotice(
+        `¡Canjeaste a ${result.pokemon.name} por ${result.cost} Puntos Gacha!`
+      );
+    }
+    return result;
   }
 
   const newCount = lastOutcome ? lastOutcome.pulls.filter((p) => !p.isDuplicate).length : 0;
@@ -50,12 +81,20 @@ export function GachaGame({ pokemonList, pesos, onPull, onGoToInventory }: Gacha
           </div>
 
           <div className="gacha-balance-box" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px' }}>
-            <span className="coin-pill coin-pill--lg">
-              <PokeCoinIcon size={22} />
-              <span>
-                <strong>{pesos}</strong> pesos
+            <div className="gacha-balance-pills">
+              <span className="coin-pill coin-pill--lg">
+                <PokeCoinIcon size={22} />
+                <span>
+                  <strong>{pesos}</strong> pesos
+                </span>
               </span>
-            </span>
+              <span className="spark-pill spark-pill--lg" title="Puntos Gacha para canjear en Spark">
+                <span aria-hidden="true">✨</span>
+                <span>
+                  <strong>{sparkPoints}</strong> Puntos Gacha
+                </span>
+              </span>
+            </div>
             <LoopMusicControl
               src="/gacha-music.mp3"
               playing
@@ -120,6 +159,63 @@ export function GachaGame({ pokemonList, pesos, onPull, onGoToInventory }: Gacha
             <strong>Carrera de saltos</strong>.
           </p>
         )}
+
+        <div className="spark-section">
+          <div className="spark-section-head">
+            <div>
+              <h3>Spark — Canje de Puntos Gacha</h3>
+              <p className="spark-section-sub">
+                Cada invocación suma <strong>+1 Punto Gacha</strong> (+6 en x6). Alcanza un nivel
+                para elegir directamente el Pokémon que quieras.
+              </p>
+            </div>
+            <span className="spark-pill">
+              <span aria-hidden="true">✨</span>
+              <strong>{sparkPoints}</strong> / {SPARK_MAX_TIER_COST} pts
+            </span>
+          </div>
+
+          <div
+            className="spark-progress-track"
+            role="progressbar"
+            aria-valuenow={Math.min(sparkPoints, SPARK_MAX_TIER_COST)}
+            aria-valuemin={0}
+            aria-valuemax={SPARK_MAX_TIER_COST}
+            aria-label="Progreso de Puntos Gacha"
+          >
+            <div
+              className="spark-progress-fill"
+              style={{ width: `${Math.min(100, (sparkPoints / SPARK_MAX_TIER_COST) * 100)}%` }}
+            />
+          </div>
+
+          <div className="spark-tiers-grid">
+            {SPARK_TIERS.map((tier) => {
+              const unlocked = sparkPoints >= tier.cost && pokemonList.length > 0;
+              return (
+                <button
+                  key={tier.cost}
+                  type="button"
+                  className={`retro-btn spark-tier-btn ${unlocked ? 'is-unlocked' : ''}`}
+                  disabled={!unlocked}
+                  onClick={() => {
+                    setSparkNotice(null);
+                    setActiveSparkTier(tier);
+                  }}
+                >
+                  <span className="spark-tier-cost">{tier.cost} pts</span>
+                  <span className="spark-tier-title">{tier.title}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {sparkNotice && (
+            <div className="spark-success-banner" role="status">
+              {sparkNotice}
+            </div>
+          )}
+        </div>
       </div>
 
       {lastOutcome && (
@@ -140,6 +236,10 @@ export function GachaGame({ pokemonList, pesos, onPull, onGoToInventory }: Gacha
               <span className="coin-pill">
                 <PokeCoinIcon size={16} />
                 Devueltos: <strong>+{lastOutcome.totalRefund} pesos</strong>
+              </span>
+              <span className="spark-pill">
+                <span aria-hidden="true">✨</span>
+                <strong>+{lastOutcome.earnedSparkPoints} Puntos Gacha</strong>
               </span>
             </div>
           </div>
@@ -189,6 +289,15 @@ export function GachaGame({ pokemonList, pesos, onPull, onGoToInventory }: Gacha
           </div>
         </div>
       )}
+
+      <SparkModal
+        tier={activeSparkTier}
+        sparkPoints={sparkPoints}
+        pokemonList={pokemonList}
+        inventory={inventory}
+        onClose={() => setActiveSparkTier(null)}
+        onRedeem={handleRedeemSpark}
+      />
     </section>
   );
 }

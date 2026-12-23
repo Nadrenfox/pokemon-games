@@ -49,12 +49,14 @@ export function App() {
     switchAccount,
     addPesos,
     spendAndPull,
+    redeemSpark,
     exportActiveAccount,
     importAccountFromText,
   } = useAccount();
 
   const isOnboarding = activeAccount === null;
   const pesos = activeAccount?.pesos ?? 0;
+  const sparkPoints = activeAccount?.sparkPoints ?? 0;
 
   return (
     <div className={`app-shell ${activeGame === 'eevee-forest' ? 'app-shell--forest' : ''}`}>
@@ -112,7 +114,10 @@ export function App() {
           <GachaGame
             pokemonList={POKEMON_LIST}
             pesos={pesos}
+            sparkPoints={sparkPoints}
+            inventory={activeAccount?.inventory ?? []}
             onPull={(count) => spendAndPull(count, POKEMON_LIST)}
+            onRedeemSpark={(pokemonId, cost) => redeemSpark(pokemonId, cost, POKEMON_LIST)}
             onGoToInventory={() => setActiveGame('inventory')}
           />
         )}

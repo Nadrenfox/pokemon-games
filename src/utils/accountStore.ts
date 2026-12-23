@@ -11,6 +11,7 @@ export interface AccountData {
   version: 1;
   username: string; // Nombre tal como lo escribió el usuario
   pesos: number;
+  sparkPoints: number;
   inventory: CollectedPokemon[]; // Pares únicos (id, shiny)
 }
 
@@ -83,6 +84,13 @@ export function validateAccountData(raw: unknown): {
     return { ok: false, error: 'El campo "pesos" debe ser un número mayor o igual a 0.' };
   }
 
+  if (
+    obj.sparkPoints !== undefined &&
+    (typeof obj.sparkPoints !== 'number' || !Number.isFinite(obj.sparkPoints) || obj.sparkPoints < 0)
+  ) {
+    return { ok: false, error: 'El campo "sparkPoints" debe ser un número mayor o igual a 0.' };
+  }
+
   if (!Array.isArray(obj.inventory) || !obj.inventory.every(isValidCollectedPokemon)) {
     return {
       ok: false,
@@ -96,6 +104,7 @@ export function validateAccountData(raw: unknown): {
       version: 1,
       username: obj.username.trim(),
       pesos: Math.floor(obj.pesos),
+      sparkPoints: obj.sparkPoints === undefined ? 0 : Math.floor(obj.sparkPoints),
       inventory: deduplicateInventory(obj.inventory),
     },
   };

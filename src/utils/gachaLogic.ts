@@ -111,3 +111,46 @@ export function rollSingleGacha(
 
   return { pokemon, rarity: actualRarity, shiny };
 }
+
+export type SparkTierCost = 100 | 300 | 400 | 500;
+
+export interface SparkTierMeta {
+  cost: SparkTierCost;
+  title: string;
+  description: string;
+  allowedRarities: GachaRarity[];
+}
+
+export const SPARK_MAX_TIER_COST = 500;
+
+export const SPARK_TIERS: SparkTierMeta[] = [
+  {
+    cost: 100,
+    title: 'Común / Raro',
+    description: 'Elige cualquier Pokémon Común o Raro.',
+    allowedRarities: ['comun', 'raro'],
+  },
+  {
+    cost: 300,
+    title: 'Hasta Súper raro',
+    description: 'Elige cualquier Pokémon Común, Raro o Súper raro.',
+    allowedRarities: ['comun', 'raro', 'super-raro'],
+  },
+  {
+    cost: 400,
+    title: 'Legendario',
+    description: 'Elige cualquier Pokémon Legendario.',
+    allowedRarities: ['legendario'],
+  },
+  {
+    cost: 500,
+    title: 'Mítico',
+    description: 'Elige cualquier Pokémon Mítico.',
+    allowedRarities: ['mitico'],
+  },
+];
+
+/** Devuelve la configuración del tier de Spark correspondiente al costo indicado. */
+export function getSparkTierMeta(cost: SparkTierCost): SparkTierMeta | undefined {
+  return SPARK_TIERS.find((tier) => tier.cost === cost);
+}

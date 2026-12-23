@@ -16,8 +16,11 @@ import {
 import {
   buildGachaPools,
   GACHA_PULL_COST,
+  getPokemonRarity,
+  getSparkTierMeta,
   rollSingleGacha,
   type GachaRarity,
+  type SparkTierCost,
 } from '../utils/gachaLogic';
 
 export interface GachaPullItem {
@@ -34,7 +37,22 @@ export interface GachaPullOutcome {
   totalRefund: number;
   netSpent: number;
   remainingPesos: number;
+  earnedSparkPoints: number;
+  remainingSparkPoints: number;
 }
+
+export type SparkRedeemResult =
+  | {
+      ok: true;
+      pokemon: Pokemon;
+      rarity: GachaRarity;
+      cost: SparkTierCost;
+      remainingSparkPoints: number;
+    }
+  | {
+      ok: false;
+      error: string;
+    };
 
 export function useAccount() {
   const [accounts, setAccounts] = useState<AccountsMap>(() => readAccountsMap());
@@ -73,6 +91,7 @@ export function useAccount() {
             version: 1,
             username: trimmed,
             pesos: 0,
+            sparkPoints: 0,
             inventory: [],
           },
         };
@@ -172,9 +191,11 @@ export function useAccount() {
       }
 
       const remainingPesos = target.pesos - totalCost + totalRefund;
+      const remainingSparkPoints = target.sparkPoints + count;
       const updatedAccount: AccountData = {
         ...target,
         pesos: remainingPesos,
+        sparkPoints: remainingSparkPoints,
         inventory: nextInventory,
       };
       const nextAccounts: AccountsMap = {
@@ -191,6 +212,83 @@ export function useAccount() {
         totalRefund,
         netSpent: totalCost - totalRefund,
         remainingPesos,
+        earnedSparkPoints: count,
+        remainingSparkPoints,
+      };
+    },
+    [activeKey]
+  );
+
+  /**
+   * Canjea Puntos Gacha (Spark) por un Pokémon específico elegible según el tier:
+   * valida saldo, existencia, rareza permitida y que no esté ya obtenido en versión normal,
+   * descuenta los puntos de forma atómica y persiste en localStorage.
+   */
+  const redeemSpark = useCallback(
+    (pokemonId: number, cost: SparkTierCost, pokemonList: Pokemon[]): SparkRedeemResult => {
+      if (!activeKey || pokemonList.length === 0) {
+        return { ok: false, error: 'No hay una cuenta activa o faltan datos de Pokémon.' };
+      }
+
+      const tier = getSparkTierMeta(cost);
+      if (!tier) {
+        return { ok: false, error: 'El tier de Spark seleccionado no es válido.' };
+      }
+
+      const currentAccounts = readAccountsMap();
+      const target = currentAccounts[activeKey];
+      if (!target) {
+        return { ok: false, error: 'No se encontró la cuenta activa.' };
+      }
+
+      if (target.sparkPoints < cost) {
+        return { ok: false, error: 'No tienes suficientes Puntos Gacha para este canje.' };
+      }
+
+      const pokemon = pokemonList.find((item) => item.id === pokemonId);
+      if (!pokemon) {
+        return { ok: false, error: 'No se encontró el Pokémon seleccionado.' };
+      }
+
+      const rarity = getPokemonRarity(pokemon);
+      if (!tier.allowedRarities.includes(rarity)) {
+        return { ok: false, error: 'Este Pokémon no pertenece a las rarezas permitidas por este canje.' };
+      }
+
+      const alreadyOwnedNormal = target.inventory.some(
+        (entry) => entry.id === pokemonId && !entry.shiny
+      );
+      if (alreadyOwnedNormal) {
+        return { ok: false, error: `${pokemon.name} ya está en tu inventario.` };
+      }
+
+      const remainingSparkPoints = target.sparkPoints - cost;
+      const updatedAccount: AccountData = {
+        ...target,
+        sparkPoints: remainingSparkPoints,
+        inventory: [
+          ...target.inventory,
+          {
+            id: pokemonId,
+            shiny: false,
+            obtainedAt: new Date().toISOString(),
+          },
+        ],
+      };
+      const nextAccounts: AccountsMap = {
+        ...currentAccounts,
+        [activeKey]: updatedAccount,
+      };
+
+      writeAccountsMap(nextAccounts);
+      setAccounts(nextAccounts);
+
+      return {
+        ok: true,
+        pokemon,
+        rarity,
+        cost,
+        remainingSparkPoints,
       };
     },
     [activeKey]
@@ -244,6 +342,7 @@ export function useAccount() {
     switchAccount,
     addPesos,
     spendAndPull,
+    redeemSpark,
     exportActiveAccount,
     importAccountFromText,
   };
