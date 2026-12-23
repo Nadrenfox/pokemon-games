@@ -9,6 +9,7 @@ import {
 } from '../utils/gachaLogic';
 import { formatPokedexId } from '../utils/pokedleLogic';
 import { PokeCoinIcon } from './PokeCoinIcon';
+import { LoopMusicControl } from './ForestMusicControl';
 
 interface GachaGameProps {
   pokemonList: Pokemon[];
@@ -48,13 +49,18 @@ export function GachaGame({ pokemonList, pesos, onPull, onGoToInventory }: Gacha
             </p>
           </div>
 
-          <div className="gacha-balance-box">
+          <div className="gacha-balance-box" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px' }}>
             <span className="coin-pill coin-pill--lg">
               <PokeCoinIcon size={22} />
               <span>
                 <strong>{pesos}</strong> pesos
               </span>
             </span>
+            <LoopMusicControl
+              src="/gacha-music.mp3"
+              playing
+              ariaLabel="Control de música del Gacha"
+            />
           </div>
         </div>
 
