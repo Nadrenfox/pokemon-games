@@ -60,119 +60,113 @@ function saveBestScore(score: number): void {
 }
 
 /** Crea un lienzo pequeño offscreen para sprites pixel art de obstáculos. */
-function makePixelCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  const g = c.getContext('2d')!;
-  g.imageSmoothingEnabled = false;
-  return [c, g];
+/** Dibuja un obstáculo pixel art directamente en el canvas principal (evita canvas offscreen). */
+function drawRunnerObstacle(
+  ctx: CanvasRenderingContext2D,
+  kind: ObstacleKind,
+  ox: number,
+  oy: number
+) {
+  if (kind === 'rock-small') {
+    // 1. Roca baja compacta (18x14)
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(ox + 3, oy + 4, 12, 9);
+    ctx.fillRect(ox + 1, oy + 7, 16, 6);
+    ctx.fillRect(ox + 5, oy + 2, 8, 3);
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(ox + 4, oy + 4, 10, 7);
+    ctx.fillRect(ox + 2, oy + 8, 14, 4);
+    ctx.fillRect(ox + 6, oy + 3, 6, 2);
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(ox + 6, oy + 3, 5, 2);
+    ctx.fillRect(ox + 4, oy + 5, 4, 3);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(ox + 6, oy + 4, 3, 1);
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(ox + 9, oy + 8, 6, 4);
+    ctx.fillRect(ox + 2, oy + 11, 14, 2);
+  } else if (kind === 'rock-wide') {
+    // 2. Roca doble / más ancha (28x15)
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(ox + 2, oy + 6, 13, 8);
+    ctx.fillRect(ox + 1, oy + 9, 15, 5);
+    ctx.fillRect(ox + 4, oy + 4, 8, 3);
+    ctx.fillRect(ox + 14, oy + 4, 12, 10);
+    ctx.fillRect(ox + 16, oy + 2, 8, 3);
+    ctx.fillRect(ox + 13, oy + 8, 14, 6);
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(ox + 3, oy + 6, 10, 6);
+    ctx.fillRect(ox + 5, oy + 5, 6, 2);
+    ctx.fillRect(ox + 15, oy + 4, 10, 8);
+    ctx.fillRect(ox + 17, oy + 3, 6, 2);
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(ox + 5, oy + 5, 4, 2);
+    ctx.fillRect(ox + 17, oy + 3, 4, 2);
+    ctx.fillRect(ox + 15, oy + 5, 3, 3);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(ox + 17, oy + 4, 3, 1);
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(ox + 3, oy + 11, 22, 3);
+  } else if (kind === 'bush') {
+    // 3. Arbusto frondoso (22x19)
+    ctx.fillStyle = '#14532d';
+    ctx.fillRect(ox + 3, oy + 6, 16, 12);
+    ctx.fillRect(ox + 1, oy + 9, 20, 9);
+    ctx.fillRect(ox + 6, oy + 3, 10, 5);
+    ctx.fillStyle = '#166534';
+    ctx.fillRect(ox + 2, oy + 9, 18, 8);
+    ctx.fillRect(ox + 4, oy + 6, 14, 10);
+    ctx.fillRect(ox + 7, oy + 4, 8, 4);
+    ctx.fillStyle = '#22c55e';
+    ctx.fillRect(ox + 5, oy + 6, 11, 6);
+    ctx.fillRect(ox + 3, oy + 10, 6, 4);
+    ctx.fillRect(ox + 8, oy + 4, 6, 3);
+    ctx.fillStyle = '#4ade80';
+    ctx.fillRect(ox + 8, oy + 5, 4, 2);
+    ctx.fillRect(ox + 5, oy + 7, 3, 2);
+    ctx.fillRect(ox + 12, oy + 8, 3, 2);
+    // Bayas rojas pixeladas para dar contraste sobre el verde
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(ox + 6, oy + 11, 2, 2);
+    ctx.fillRect(ox + 13, oy + 7, 2, 2);
+    ctx.fillRect(ox + 15, oy + 12, 2, 2);
+    ctx.fillStyle = '#fecaca';
+    ctx.fillRect(ox + 6, oy + 11, 1, 1);
+    ctx.fillRect(ox + 13, oy + 7, 1, 1);
+  } else {
+    // 4. Arbusto ancho doble (30x20)
+    ctx.fillStyle = '#14532d';
+    ctx.fillRect(ox + 2, oy + 8, 26, 11);
+    ctx.fillRect(ox + 1, oy + 11, 28, 8);
+    ctx.fillRect(ox + 5, oy + 5, 9, 5);
+    ctx.fillRect(ox + 16, oy + 4, 9, 6);
+    ctx.fillStyle = '#166534';
+    ctx.fillRect(ox + 2, oy + 10, 26, 8);
+    ctx.fillRect(ox + 4, oy + 7, 22, 9);
+    ctx.fillRect(ox + 6, oy + 5, 7, 4);
+    ctx.fillRect(ox + 17, oy + 4, 7, 5);
+    ctx.fillStyle = '#22c55e';
+    ctx.fillRect(ox + 5, oy + 7, 8, 6);
+    ctx.fillRect(ox + 16, oy + 6, 9, 7);
+    ctx.fillRect(ox + 11, oy + 9, 6, 5);
+    ctx.fillStyle = '#4ade80';
+    ctx.fillRect(ox + 7, oy + 6, 4, 2);
+    ctx.fillRect(ox + 18, oy + 5, 4, 2);
+    ctx.fillRect(ox + 13, oy + 10, 3, 2);
+    ctx.fillStyle = '#f43f5e';
+    ctx.fillRect(ox + 7, oy + 11, 2, 2);
+    ctx.fillRect(ox + 14, oy + 13, 2, 2);
+    ctx.fillRect(ox + 21, oy + 9, 2, 2);
+    ctx.fillRect(ox + 23, oy + 13, 2, 2);
+  }
 }
 
-/** Genera los sprites pixel art de rocas y arbustos una sola vez. */
-function createRunnerObstacles(): Record<ObstacleKind, HTMLCanvasElement> {
-  // 1. Roca baja compacta (18x14)
-  const [rockSmall, rs] = makePixelCanvas(18, 14);
-  rs.fillStyle = '#334155';
-  rs.fillRect(3, 4, 12, 9);
-  rs.fillRect(1, 7, 16, 6);
-  rs.fillRect(5, 2, 8, 3);
-  rs.fillStyle = '#64748b';
-  rs.fillRect(4, 4, 10, 7);
-  rs.fillRect(2, 8, 14, 4);
-  rs.fillRect(6, 3, 6, 2);
-  rs.fillStyle = '#94a3b8';
-  rs.fillRect(6, 3, 5, 2);
-  rs.fillRect(4, 5, 4, 3);
-  rs.fillStyle = '#cbd5e1';
-  rs.fillRect(6, 4, 3, 1);
-  rs.fillStyle = '#475569';
-  rs.fillRect(9, 8, 6, 4);
-  rs.fillRect(2, 11, 14, 2);
-
-  // 2. Roca doble / más ancha (28x15)
-  const [rockWide, rw] = makePixelCanvas(28, 15);
-  rw.fillStyle = '#334155';
-  rw.fillRect(2, 6, 13, 8);
-  rw.fillRect(1, 9, 15, 5);
-  rw.fillRect(4, 4, 8, 3);
-  rw.fillRect(14, 4, 12, 10);
-  rw.fillRect(16, 2, 8, 3);
-  rw.fillRect(13, 8, 14, 6);
-  rw.fillStyle = '#64748b';
-  rw.fillRect(3, 6, 10, 6);
-  rw.fillRect(5, 5, 6, 2);
-  rw.fillRect(15, 4, 10, 8);
-  rw.fillRect(17, 3, 6, 2);
-  rw.fillStyle = '#94a3b8';
-  rw.fillRect(5, 5, 4, 2);
-  rw.fillRect(17, 3, 4, 2);
-  rw.fillRect(15, 5, 3, 3);
-  rw.fillStyle = '#cbd5e1';
-  rw.fillRect(17, 4, 3, 1);
-  rw.fillStyle = '#475569';
-  rw.fillRect(3, 11, 22, 3);
-
-  // 3. Arbusto frondoso (22x19)
-  const [bush, b] = makePixelCanvas(22, 19);
-  b.fillStyle = '#14532d';
-  b.fillRect(3, 6, 16, 12);
-  b.fillRect(1, 9, 20, 9);
-  b.fillRect(6, 3, 10, 5);
-  b.fillStyle = '#166534';
-  b.fillRect(2, 9, 18, 8);
-  b.fillRect(4, 6, 14, 10);
-  b.fillRect(7, 4, 8, 4);
-  b.fillStyle = '#22c55e';
-  b.fillRect(5, 6, 11, 6);
-  b.fillRect(3, 10, 6, 4);
-  b.fillRect(8, 4, 6, 3);
-  b.fillStyle = '#4ade80';
-  b.fillRect(8, 5, 4, 2);
-  b.fillRect(5, 7, 3, 2);
-  b.fillRect(12, 8, 3, 2);
-  // Bayas rojas pixeladas para dar contraste sobre el verde
-  b.fillStyle = '#ef4444';
-  b.fillRect(6, 11, 2, 2);
-  b.fillRect(13, 7, 2, 2);
-  b.fillRect(15, 12, 2, 2);
-  b.fillStyle = '#fecaca';
-  b.fillRect(6, 11, 1, 1);
-  b.fillRect(13, 7, 1, 1);
-
-  // 4. Arbusto ancho doble (30x20)
-  const [bushWide, bw] = makePixelCanvas(30, 20);
-  bw.fillStyle = '#14532d';
-  bw.fillRect(2, 8, 26, 11);
-  bw.fillRect(1, 11, 28, 8);
-  bw.fillRect(5, 5, 9, 5);
-  bw.fillRect(16, 4, 9, 6);
-  bw.fillStyle = '#166534';
-  bw.fillRect(2, 10, 26, 8);
-  bw.fillRect(4, 7, 22, 9);
-  bw.fillRect(6, 5, 7, 4);
-  bw.fillRect(17, 4, 7, 5);
-  bw.fillStyle = '#22c55e';
-  bw.fillRect(5, 7, 8, 6);
-  bw.fillRect(16, 6, 9, 7);
-  bw.fillRect(11, 9, 6, 5);
-  bw.fillStyle = '#4ade80';
-  bw.fillRect(7, 6, 4, 2);
-  bw.fillRect(18, 5, 4, 2);
-  bw.fillRect(13, 10, 3, 2);
-  bw.fillStyle = '#f43f5e';
-  bw.fillRect(7, 11, 2, 2);
-  bw.fillRect(14, 13, 2, 2);
-  bw.fillRect(21, 9, 2, 2);
-  bw.fillRect(23, 13, 2, 2);
-
-  return {
-    'rock-small': rockSmall,
-    'rock-wide': rockWide,
-    bush,
-    'bush-wide': bushWide,
-  };
-}
+const OBSTACLE_SIZES: Record<ObstacleKind, { w: number; h: number }> = {
+  'rock-small': { w: 18, h: 14 },
+  'rock-wide': { w: 28, h: 15 },
+  bush: { w: 22, h: 19 },
+  'bush-wide': { w: 30, h: 20 },
+};
 
 /** Dibuja una nube pixelada en el cielo. */
 function drawPixelCloud(ctx: CanvasRenderingContext2D, x: number, y: number, w: number) {
@@ -344,7 +338,6 @@ export function EeveeRunnerGame({ onBackToForest }: EeveeRunnerGameProps) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const obstacleSprites = createRunnerObstacles();
     const eeveeImg = new Image();
     eeveeImg.src = '/eevee-sheet.png';
     let eeveeReady = false;
@@ -366,7 +359,7 @@ export function EeveeRunnerGame({ onBackToForest }: EeveeRunnerGameProps) {
         kind = 'rock-small';
       }
 
-      const sprite = obstacleSprites[kind];
+      const size = OBSTACLE_SIZES[kind];
       // Separación creciente con la velocidad para que siempre sea justo saltar
       const minGap = Math.max(108, speed * 0.72);
       const extraGap = Math.random() * 88;
@@ -376,8 +369,8 @@ export function EeveeRunnerGame({ onBackToForest }: EeveeRunnerGameProps) {
         id: g.nextObstacleId++,
         kind,
         x: LOGIC_WIDTH + 16,
-        w: sprite.width,
-        h: sprite.height,
+        w: size.w,
+        h: size.h,
         passed: false,
       };
     }
@@ -606,10 +599,9 @@ export function EeveeRunnerGame({ onBackToForest }: EeveeRunnerGameProps) {
         ctx.fillRect(px + 38, GROUND_Y + 24, 2, 2);
       }
 
-      // Obstáculos (rocas y arbustos)
+      // Obstáculos (rocas y arbustos dibujados directo para compatibilidad total con Brave/móvil)
       for (const obs of g.obstacles) {
-        const sprite = obstacleSprites[obs.kind];
-        ctx.drawImage(sprite, Math.round(obs.x), GROUND_Y - obs.h);
+        drawRunnerObstacle(ctx, obs.kind, Math.round(obs.x), GROUND_Y - obs.h);
       }
 
       // Sombra de Eevee (se encoge al saltar)
@@ -694,7 +686,16 @@ export function EeveeRunnerGame({ onBackToForest }: EeveeRunnerGameProps) {
         </div>
       </div>
 
-      <div className="eevee-canvas-frame eevee-runner-frame">
+      <div
+        className="eevee-canvas-stage"
+        onPointerDown={(e) => {
+          if (e.target === e.currentTarget) {
+            e.preventDefault();
+            triggerJumpOrStart();
+          }
+        }}
+      >
+        <div className="eevee-canvas-frame eevee-runner-frame">
         <canvas
           ref={canvasRef}
           width={LOGIC_WIDTH * RENDER_SCALE}
@@ -757,6 +758,7 @@ export function EeveeRunnerGame({ onBackToForest }: EeveeRunnerGameProps) {
             </div>
           </div>
         )}
+        </div>
       </div>
 
       <div className="eevee-forest-footer">

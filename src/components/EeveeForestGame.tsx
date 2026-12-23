@@ -222,6 +222,7 @@ function drawCharacterSprite(
 
 export function EeveeForestGame({ onBack }: EeveeForestGameProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const shellRef = useRef<HTMLElement>(null);
   const keysRef = useRef<Set<string>>(new Set());
   const virtualDirRef = useRef<{ dx: number; dy: number }>({ dx: 0, dy: 0 });
   const targetRef = useRef<{ x: number; y: number } | null>(null);
@@ -254,6 +255,95 @@ export function EeveeForestGame({ onBack }: EeveeForestGameProps) {
   const [zoruaMenuPos, setZoruaMenuPos] = useState<ZoruaOverlayPos | null>(null);
   const [zoruaDialog, setZoruaDialog] = useState<ZoruaDialogState | null>(null);
   const [isRunnerOpen, setIsRunnerOpen] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  /** Sale de la Fullscreen API nativa y libera el bloqueo de orientación si estaban activos. */
+  function releaseNativeFullscreen() {
+    const doc = document as Document & {
+      webkitFullscreenElement?: Element | null;
+      webkitExitFullscreen?: () => Promise<void> | void;
+    };
+    if (doc.fullscreenElement || doc.webkitFullscreenElement) {
+      try {
+        const exitPromise = doc.exitFullscreen?.() ?? doc.webkitExitFullscreen?.();
+        if (exitPromise && typeof (exitPromise as Promise<void>).catch === 'function') {
+          (exitPromise as Promise<void>).catch(() => {});
+        }
+      } catch {
+        // Ignorar si el navegador ya salió de pantalla completa
+      }
+    }
+    try {
+      screen.orientation?.unlock?.();
+    } catch {
+      // Ignorar si el navegador no soporta orientación programática
+    }
+  }
+
+  /** Activa o desactiva el modo pantalla completa (CSS + API nativa con fallback). */
+  function handleToggleFullscreen() {
+    if (isFullscreen) {
+      setIsFullscreen(false);
+      releaseNativeFullscreen();
+      return;
+    }
+
+    setIsFullscreen(true);
+    const el = shellRef.current as
+      | (HTMLElement & { webkitRequestFullscreen?: () => Promise<void> | void })
+      | null;
+    if (el) {
+      try {
+        const req = el.requestFullscreen?.() ?? el.webkitRequestFullscreen?.();
+        if (req && typeof (req as Promise<void>).catch === 'function') {
+          (req as Promise<void>).catch(() => {});
+        }
+      } catch {
+        // El modo CSS .is-fullscreen mantiene la experiencia completa aunque falle la API nativa
+      }
+    }
+    try {
+      const orientation = screen.orientation as ScreenOrientation & {
+        lock?: (lockType: string) => Promise<void>;
+      };
+      orientation?.lock?.('landscape')?.catch(() => {});
+    } catch {
+      // Algunos navegadores móviles no permiten bloquear orientación
+    }
+  }
+
+  function handleBackToPokedle() {
+    setIsFullscreen(false);
+    releaseNativeFullscreen();
+    onBack();
+  }
+
+  useEffect(() => {
+    const doc = document as Document & { webkitFullscreenElement?: Element | null };
+
+    function onFullscreenChange() {
+      const activeNative = Boolean(doc.fullscreenElement || doc.webkitFullscreenElement);
+      if (!activeNative) {
+        setIsFullscreen(false);
+        try {
+          screen.orientation?.unlock?.();
+        } catch {
+          // Ignorar
+        }
+      } else {
+        setIsFullscreen(true);
+      }
+    }
+
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', onFullscreenChange);
+
+    return () => {
+      document.removeEventListener('fullscreenchange', onFullscreenChange);
+      document.removeEventListener('webkitfullscreenchange', onFullscreenChange);
+      releaseNativeFullscreen();
+    };
+  }, []);
 
   function spawnTeleportBurst(cx: number, cy: number) {
     const burst: TeleportParticle[] = [];
@@ -886,10 +976,13 @@ export function EeveeForestGame({ onBack }: EeveeForestGameProps) {
   }
 
   return (
-    <section className="eevee-forest-shell retro-panel">
+    <section
+      ref={shellRef}
+      className={`eevee-forest-shell retro-panel ${isFullscreen ? 'is-fullscreen' : ''}`}
+    >
       <div className="eevee-forest-header">
         <div className="eevee-forest-title-group">
-          <button type="button" className="retro-btn btn-secondary" onClick={onBack}>
+          <button type="button" className="retro-btn btn-secondary" onClick={handleBackToPokedle}>
             ← Volver al Pokédle
           </button>
           <div>
@@ -926,6 +1019,17 @@ export function EeveeForestGame({ onBack }: EeveeForestGameProps) {
               <strong>{hideStatus.label}</strong> · {hideStatus.detail}
             </span>
           )}
+
+          <button
+            type="button"
+            className={`retro-btn ${isFullscreen ? 'btn-danger' : 'btn-secondary'} eevee-fullscreen-btn`}
+            onClick={handleToggleFullscreen}
+            aria-pressed={isFullscreen}
+            aria-label={isFullscreen ? 'Salir de pantalla completa' : 'Ver en pantalla completa'}
+            title={isFullscreen ? 'Salir de pantalla completa' : 'Ver en pantalla completa'}
+          >
+            {isFullscreen ? '✕ Salir' : '⛶ Pantalla completa'}
+          </button>
         </div>
       </div>
 
@@ -933,7 +1037,8 @@ export function EeveeForestGame({ onBack }: EeveeForestGameProps) {
         <EeveeRunnerGame onBackToForest={handleBackFromRunner} />
       ) : (
         <>
-          <div className="eevee-canvas-frame">
+          <div className="eevee-canvas-stage">
+            <div className="eevee-canvas-frame">
             <canvas
               ref={canvasRef}
               width={WORLD_WIDTH * WORLD_RENDER_SCALE}
@@ -1018,6 +1123,7 @@ export function EeveeForestGame({ onBack }: EeveeForestGameProps) {
                 )}
               </div>
             )}
+            </div>
           </div>
 
           <div className="eevee-forest-footer">
