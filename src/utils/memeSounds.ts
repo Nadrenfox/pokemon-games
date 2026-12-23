@@ -384,3 +384,103 @@ export function reproducirExplosion() {
     // Ignorar fallo de audio
   }
 }
+
+// Sonido cómico de mordiscos "ñom ñom ñom" para el GIF de Eevee comiendo
+export function reproducirComiendoNom() {
+  detenerSonidosActivos();
+  const ctx = obtenerContexto();
+  if (!ctx) return;
+
+  try {
+    const bus = crearBusSalida(ctx, 0.9);
+    const t = ctx.currentTime;
+    const bufferRuido = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.08), ctx.sampleRate);
+    const datos = bufferRuido.getChannelData(0);
+    for (let i = 0; i < datos.length; i++) {
+      datos[i] = (Math.random() * 2 - 1) * (1 - i / datos.length);
+    }
+
+    // Tres mordiscos rítmicos ("ñom, ñom, ñom")
+    [0, 0.28, 0.56, 0.86].forEach((offset, idx) => {
+      const ti = t + offset;
+      const osc = ctx.createOscillator();
+      const gan = ctx.createGain();
+      osc.type = 'triangle';
+      const base = idx % 2 === 0 ? 310 : 350;
+      osc.frequency.setValueAtTime(base, ti);
+      osc.frequency.exponentialRampToValueAtTime(140, ti + 0.14);
+      gan.gain.setValueAtTime(0.001, ti);
+      gan.gain.linearRampToValueAtTime(0.32, ti + 0.025);
+      gan.gain.exponentialRampToValueAtTime(0.001, ti + 0.17);
+      osc.connect(gan).connect(bus);
+      osc.start(ti);
+      osc.stop(ti + 0.18);
+
+      // Crujido suave en cada mordisco
+      const ruido = ctx.createBufferSource();
+      ruido.buffer = bufferRuido;
+      const filtro = ctx.createBiquadFilter();
+      filtro.type = 'bandpass';
+      filtro.frequency.setValueAtTime(950, ti);
+      filtro.Q.value = 1.6;
+      const ganRuido = ctx.createGain();
+      ganRuido.gain.setValueAtTime(0.18, ti);
+      ganRuido.gain.exponentialRampToValueAtTime(0.001, ti + 0.075);
+      ruido.connect(filtro).connect(ganRuido).connect(bus);
+      ruido.start(ti);
+    });
+  } catch {
+    // Ignorar fallo de audio
+  }
+}
+
+// Melodía suave de cajita musical / canción de cuna para el GIF legendario de Eevee
+export function reproducirCunaEevee() {
+  detenerSonidosActivos();
+  const ctx = obtenerContexto();
+  if (!ctx) return;
+
+  try {
+    const bus = crearBusSalida(ctx, 0.8);
+    const t = ctx.currentTime;
+    // Secuencia tierna y tranquila en Do mayor (Hz, inicio s, duración s)
+    const notas: [number, number, number][] = [
+      [523.25, 0.0, 0.55], // Do5
+      [659.25, 0.45, 0.55], // Mi5
+      [783.99, 0.9, 0.8], // Sol5
+      [659.25, 1.55, 0.5], // Mi5
+      [698.46, 2.0, 0.55], // Fa5
+      [587.33, 2.45, 0.55], // Re5
+      [523.25, 2.9, 1.15], // Do5
+    ];
+
+    for (const [freq, offset, dur] of notas) {
+      const ti = t + offset;
+      const osc = ctx.createOscillator();
+      const armonico = ctx.createOscillator();
+      const gan = ctx.createGain();
+      const ganArm = ctx.createGain();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, ti);
+      armonico.type = 'sine';
+      armonico.frequency.setValueAtTime(freq * 2, ti);
+      ganArm.gain.value = 0.16;
+
+      gan.gain.setValueAtTime(0.001, ti);
+      gan.gain.linearRampToValueAtTime(0.22, ti + 0.02);
+      gan.gain.exponentialRampToValueAtTime(0.001, ti + dur);
+
+      osc.connect(gan);
+      armonico.connect(ganArm).connect(gan);
+      gan.connect(bus);
+
+      osc.start(ti);
+      armonico.start(ti);
+      osc.stop(ti + dur + 0.03);
+      armonico.stop(ti + dur + 0.03);
+    }
+  } catch {
+    // Ignorar fallo de audio
+  }
+}

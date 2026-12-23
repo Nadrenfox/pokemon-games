@@ -124,15 +124,24 @@ function pickRandomHidingSpot(eeveeX: number, eeveeY: number): HidingSpot {
 function pickFoundZoruaMessage(): string {
   const roll = Math.random();
   if (roll < 0.5) {
-    return 'Lptm no me se esconder pipipipi';
+    const comunes = [
+      'Lptm no me se esconder pipipipi',
+      'Fueron por las pendejadas muy pendejas',
+      'Taco taco burrito',
+    ];
+    return comunes[Math.floor(Math.random() * comunes.length)];
   }
   if (roll < 0.85) {
-    return 'La proxima no estara tan facil jijija';
+    return 'Por esto te ganaste... DOS trozos de pizza';
   }
   if (roll < 0.95) {
     return 'El apocalipsis empiesara';
   }
-  return 'Viva la Verocracia \\(ª-ª)/';
+  const legendarias = [
+    'Viva la Verocracia \\(ª-ª)/',
+    'Enveces la vida no es como uno quiere',
+  ];
+  return legendarias[Math.floor(Math.random() * legendarias.length)];
 }
 
 /** Calcula la posición porcentual de un globo o menú sobre Zorua dentro del lienzo. */

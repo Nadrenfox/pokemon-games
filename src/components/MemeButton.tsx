@@ -4,6 +4,8 @@ import {
   reproducirBrillosEevee,
   reproducirCambioColor,
   reproducirClic,
+  reproducirComiendoNom,
+  reproducirCunaEevee,
   reproducirExplosion,
   reproducirPachirisu,
   reproducirRitmoSnorlax,
@@ -144,17 +146,33 @@ export function MemeButton() {
     const roll = Math.random();
 
     if (roll >= 0.95) {
-      // Legendario (5%): explosión visual + sonora y desaparición hasta recargar
-      window.clearTimeout(tempGlobo.current);
-      window.clearTimeout(tempPulsado.current);
-      setGlobo(null);
-      setPulsado(false);
-      setEstado('explotando');
-      reproducirExplosion();
+      // Legendario (5%): 50% explosión, 50% GIF Eevee con canción de cuna
+      if (Math.random() < 0.5) {
+        window.clearTimeout(tempGlobo.current);
+        window.clearTimeout(tempPulsado.current);
+        setGlobo(null);
+        setPulsado(false);
+        setEstado('explotando');
+        reproducirExplosion();
 
-      tempExplosion.current = window.setTimeout(() => {
-        setEstado('explotado');
-      }, 1150);
+        tempExplosion.current = window.setTimeout(() => {
+          setEstado('explotado');
+        }, 1150);
+        return;
+      }
+
+      setPulsado(true);
+      window.clearTimeout(tempPulsado.current);
+      tempPulsado.current = window.setTimeout(() => setPulsado(false), 150);
+      reproducirCunaEevee();
+      mostrarGlobo(
+        {
+          tipo: 'gif',
+          url: 'https://media1.tenor.com/m/ozaAjiJCrqUAAAAd/eevee-pok%C3%A9mon-eevee.gif',
+          alt: 'Eevee legendario',
+        },
+        4800
+      );
       return;
     }
 
@@ -177,8 +195,9 @@ export function MemeButton() {
       gif.sonido();
       mostrarGlobo({ tipo: 'gif', url: gif.url, alt: gif.alt }, 4800);
     } else {
-      // Súper raro (10%): 50% cambio de color, 50% video de Zoruas bailando
-      if (Math.random() < 0.5) {
+      // Súper raro (10%): cambio de color, video de Zoruas o GIF de Eevee comiendo
+      const subRoll = Math.random();
+      if (subRoll < 1 / 3) {
         const otrosColores = (Object.keys(PALETAS_COLOR) as ColorBoton[]).filter((c) => c !== color);
         const nuevoColor = otrosColores[Math.floor(Math.random() * otrosColores.length)];
         setColor(nuevoColor);
@@ -187,11 +206,21 @@ export function MemeButton() {
           { tipo: 'texto', texto: `¡Color súper raro: ${PALETAS_COLOR[nuevoColor].nombre}!` },
           3200
         );
-      } else {
+      } else if (subRoll < 2 / 3) {
         detenerSonidosActivos();
         mostrarGlobo(
           { tipo: 'video', url: '/zoruas.mp4', alt: 'Zoruas bailando' },
           15000
+        );
+      } else {
+        reproducirComiendoNom();
+        mostrarGlobo(
+          {
+            tipo: 'gif',
+            url: 'https://media.tenor.com/6GacDS5R1BwAAAAj/eevee-pokemon.gif',
+            alt: 'Eevee comiendo ñom ñom ñom',
+          },
+          4800
         );
       }
     }
