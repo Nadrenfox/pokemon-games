@@ -9,6 +9,9 @@ import { InventoryView } from './components/InventoryView';
 import { MemeButton } from './components/MemeButton';
 import { PokeCoinIcon } from './components/PokeCoinIcon';
 import { PokedleGame } from './components/PokedleGame';
+import { SnowOverlay } from './components/SnowOverlay';
+
+const SNOW_STORAGE_KEY = 'pokemon-games-snow-enabled';
 
 type GameId = 'pokedle' | 'gacha' | 'inventory' | 'eevee-forest';
 
@@ -41,6 +44,26 @@ const POKEMON_LIST = pokemonData as Pokemon[];
 export function App() {
   const [activeGame, setActiveGame] = useState<GameId>('pokedle');
   const [accountModalOpen, setAccountModalOpen] = useState(false);
+  const [snowEnabled, setSnowEnabled] = useState<boolean>(() => {
+    try {
+      const saved = window.localStorage.getItem(SNOW_STORAGE_KEY);
+      return saved === null ? true : saved === 'true';
+    } catch {
+      return true;
+    }
+  });
+
+  function toggleSnow() {
+    setSnowEnabled((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(SNOW_STORAGE_KEY, String(next));
+      } catch {
+        // Ignorar errores de almacenamiento
+      }
+      return next;
+    });
+  }
 
   const {
     activeAccount,
@@ -60,6 +83,20 @@ export function App() {
 
   return (
     <div className={`app-shell ${activeGame === 'eevee-forest' ? 'app-shell--forest' : ''}`}>
+      <SnowOverlay enabled={snowEnabled} />
+
+      <button
+        type="button"
+        className={`snow-toggle-btn ${snowEnabled ? 'is-on' : 'is-off'}`}
+        onClick={toggleSnow}
+        aria-pressed={snowEnabled}
+        aria-label={snowEnabled ? 'Desactivar nevada' : 'Activar nevada'}
+        title={snowEnabled ? 'Desactivar nevada' : 'Activar nevada'}
+      >
+        <span aria-hidden="true">❄️</span>
+        <span>{snowEnabled ? 'Nieve' : 'Sin nieve'}</span>
+      </button>
+
       <header className="hub-header">
         <div className="hub-brand">
           <span className="pokeball-dot" aria-hidden="true" />
