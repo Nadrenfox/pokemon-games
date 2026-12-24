@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import pokemonData from './data/pokemon.json';
 import type { Pokemon } from './types/pokemon';
 import { useAccount } from './hooks/useAccount';
@@ -12,7 +12,9 @@ import { PokedleGame } from './components/PokedleGame';
 import { SnowOverlay } from './components/SnowOverlay';
 
 const SNOW_STORAGE_KEY = 'pokemon-games-snow-enabled';
+const THEME_STORAGE_KEY = 'pokemon-games-theme';
 
+type ThemeMode = 'dark' | 'light';
 type GameId = 'pokedle' | 'gacha' | 'inventory' | 'eevee-forest';
 
 interface NavTab {
@@ -44,6 +46,14 @@ const POKEMON_LIST = pokemonData as Pokemon[];
 export function App() {
   const [activeGame, setActiveGame] = useState<GameId>('pokedle');
   const [accountModalOpen, setAccountModalOpen] = useState(false);
+  const [theme, setTheme] = useState<ThemeMode>(() => {
+    try {
+      const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+      return saved === 'light' || saved === 'dark' ? saved : 'dark';
+    } catch {
+      return 'dark';
+    }
+  });
   const [snowEnabled, setSnowEnabled] = useState<boolean>(() => {
     try {
       const saved = window.localStorage.getItem(SNOW_STORAGE_KEY);
@@ -52,6 +62,22 @@ export function App() {
       return true;
     }
   });
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+  }, [theme]);
+
+  function toggleTheme() {
+    setTheme((prev) => {
+      const next: ThemeMode = prev === 'dark' ? 'light' : 'dark';
+      try {
+        window.localStorage.setItem(THEME_STORAGE_KEY, next);
+      } catch {
+        // Ignorar errores de almacenamiento
+      }
+      return next;
+    });
+  }
 
   function toggleSnow() {
     setSnowEnabled((prev) => {
@@ -83,19 +109,33 @@ export function App() {
 
   return (
     <div className={`app-shell ${activeGame === 'eevee-forest' ? 'app-shell--forest' : ''}`}>
-      <SnowOverlay enabled={snowEnabled} />
+      <SnowOverlay enabled={snowEnabled} theme={theme} />
 
-      <button
-        type="button"
-        className={`snow-toggle-btn ${snowEnabled ? 'is-on' : 'is-off'}`}
-        onClick={toggleSnow}
-        aria-pressed={snowEnabled}
-        aria-label={snowEnabled ? 'Desactivar nevada' : 'Activar nevada'}
-        title={snowEnabled ? 'Desactivar nevada' : 'Activar nevada'}
-      >
-        <span aria-hidden="true">❄️</span>
-        <span>{snowEnabled ? 'Nieve' : 'Sin nieve'}</span>
-      </button>
+      <div className="top-right-toggles">
+        <button
+          type="button"
+          className={`theme-toggle-btn ${theme === 'dark' ? 'is-dark' : 'is-light'}`}
+          onClick={toggleTheme}
+          aria-pressed={theme === 'dark'}
+          aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+          title={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+        >
+          <span aria-hidden="true">{theme === 'dark' ? '🌙' : '☀️'}</span>
+          <span>{theme === 'dark' ? 'Oscuro' : 'Claro'}</span>
+        </button>
+
+        <button
+          type="button"
+          className={`snow-toggle-btn ${snowEnabled ? 'is-on' : 'is-off'}`}
+          onClick={toggleSnow}
+          aria-pressed={snowEnabled}
+          aria-label={snowEnabled ? 'Desactivar nevada' : 'Activar nevada'}
+          title={snowEnabled ? 'Desactivar nevada' : 'Activar nevada'}
+        >
+          <span aria-hidden="true">❄️</span>
+          <span>{snowEnabled ? 'Nieve' : 'Sin nieve'}</span>
+        </button>
+      </div>
 
       <header className="hub-header">
         <div className="hub-brand">

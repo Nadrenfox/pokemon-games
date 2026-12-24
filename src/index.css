@@ -1,4 +1,6 @@
-:root {
+:root,
+[data-theme="light"] {
+  color-scheme: light;
   --bg-page: #f4f1ea;
   --bg-panel: #fffdf8;
   --ink: #111111;
@@ -13,6 +15,24 @@
   --accent-hover: #dc2626;
   --secondary: #e5e0d5;
   --secondary-hover: #d6cfc0;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-page: #0b1220;
+  --bg-panel: #121c2e;
+  --ink: #f1f5f9;
+  --muted: #94a3b8;
+  --border-black: #020617;
+
+  --exact: #86efac;
+  --partial: #fde047;
+  --miss: #df6c4f;
+
+  --accent: #ef4444;
+  --accent-hover: #dc2626;
+  --secondary: #1e293b;
+  --secondary-hover: #2b3a55;
 }
 
 * {
@@ -3057,7 +3077,7 @@ body {
   }
 }
 
-/* ===== Efecto de nevada y botón arriba a la derecha ===== */
+/* ===== Efecto de nevada y botones arriba a la derecha ===== */
 .snow-overlay {
   position: fixed;
   inset: 0;
@@ -3067,11 +3087,18 @@ body {
   z-index: 45;
 }
 
-.snow-toggle-btn {
+.top-right-toggles {
   position: fixed;
   top: 12px;
   right: 12px;
   z-index: 120;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.theme-toggle-btn,
+.snow-toggle-btn {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -3079,12 +3106,24 @@ body {
   font-size: 0.78rem;
   font-weight: 800;
   color: #0f172a;
-  background: #e0f2fe;
   border: 2px solid #000;
   border-radius: 999px;
   box-shadow: 2px 2px 0 #000;
   cursor: pointer;
-  transition: transform 0.12s ease, background-color 0.15s ease;
+  transition: transform 0.12s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.theme-toggle-btn {
+  background: #fef9c3;
+}
+
+.theme-toggle-btn:hover {
+  transform: translateY(-1px);
+  background: #fde047;
+}
+
+.snow-toggle-btn {
+  background: #e0f2fe;
 }
 
 .snow-toggle-btn:hover {
@@ -3092,6 +3131,7 @@ body {
   background: #bae6fd;
 }
 
+.theme-toggle-btn:active,
 .snow-toggle-btn:active {
   transform: translateY(1px);
   box-shadow: 1px 1px 0 #000;
@@ -3101,4 +3141,545 @@ body {
   background: #f1f5f9;
   color: #475569;
   opacity: 0.85;
+}
+
+/* Evita que los botones fijos tapen el header en pantallas medianas y móviles */
+@media (max-width: 1640px) {
+  .app-shell {
+    padding-top: 52px;
+  }
+}
+
+@media (max-width: 720px) {
+  .app-shell {
+    padding-top: 46px;
+  }
+
+  .top-right-toggles {
+    top: 8px;
+    right: 8px;
+    gap: 6px;
+  }
+
+  .theme-toggle-btn,
+  .snow-toggle-btn {
+    padding: 4px 8px;
+    font-size: 0.73rem;
+  }
+}
+
+/* ===== Modo oscuro invernal azulado/negro ===== */
+[data-theme="dark"] body {
+  background-color: var(--bg-page);
+  background-image: radial-gradient(circle at 50% 0%, #0f1a2e 0%, #0b1220 50%, #070c16 100%);
+  background-attachment: fixed;
+}
+
+[data-theme="dark"] .theme-toggle-btn {
+  background: #1e293b;
+  color: #f8fafc;
+  border-color: #475569;
+  box-shadow: 2px 2px 0 #020617;
+}
+
+[data-theme="dark"] .theme-toggle-btn:hover {
+  background: #2b3a55;
+}
+
+[data-theme="dark"] .snow-toggle-btn {
+  background: #172554;
+  color: #e0f2fe;
+  border-color: #38bdf8;
+  box-shadow: 2px 2px 0 #020617;
+}
+
+[data-theme="dark"] .snow-toggle-btn:hover {
+  background: #1e3a8a;
+}
+
+[data-theme="dark"] .snow-toggle-btn.is-off {
+  background: #1e293b;
+  color: #94a3b8;
+  border-color: #334155;
+  opacity: 0.9;
+}
+
+/* Superficies principales y bordes con contraste limpio sobre #0b1220 */
+[data-theme="dark"] .hub-header,
+[data-theme="dark"] .retro-panel,
+[data-theme="dark"] .account-modal,
+[data-theme="dark"] .spark-modal {
+  border-color: #334155;
+  box-shadow: 4px 4px 0 #020617;
+}
+
+[data-theme="dark"] .pokeball-dot {
+  border-color: #475569;
+}
+
+[data-theme="dark"] .hub-tab {
+  background: #19253b;
+  color: var(--ink);
+  border-color: #334155;
+}
+
+[data-theme="dark"] .hub-tab:hover:not(.is-active):not(.is-upcoming) {
+  background: #23324d;
+}
+
+[data-theme="dark"] .hub-tab.is-active {
+  background: #fde047;
+  color: #111111;
+  border-color: #020617;
+  box-shadow: 2px 2px 0 #020617;
+}
+
+[data-theme="dark"] .hub-tab.is-upcoming {
+  background: #0f172a;
+  color: var(--muted);
+  border-color: #334155;
+}
+
+/* Botones retro: texto oscuro en variantes claras/amarillas/verdes/rojas */
+[data-theme="dark"] .retro-btn {
+  border-color: #334155;
+  box-shadow: 2px 2px 0 #020617;
+}
+
+[data-theme="dark"] .retro-btn:hover:not(:disabled) {
+  box-shadow: 3px 3px 0 #020617;
+}
+
+[data-theme="dark"] .btn-secondary {
+  background: var(--secondary);
+  color: var(--ink);
+}
+
+[data-theme="dark"] .btn-secondary:hover:not(:disabled) {
+  background: var(--secondary-hover);
+}
+
+[data-theme="dark"] .btn-primary,
+[data-theme="dark"] .btn-danger,
+[data-theme="dark"] .btn-gacha-six {
+  color: #111111;
+  border-color: #020617;
+}
+
+/* Inputs, selects y autocompletado */
+[data-theme="dark"] .retro-input,
+[data-theme="dark"] .retro-select {
+  background: #0f172a;
+  color: var(--ink);
+  border-color: #334155;
+}
+
+[data-theme="dark"] .retro-input::placeholder {
+  color: #64748b;
+}
+
+[data-theme="dark"] .retro-input:focus,
+[data-theme="dark"] .retro-select:focus {
+  border-color: #60a5fa;
+  box-shadow: 3px 3px 0 #020617;
+}
+
+[data-theme="dark"] .autocomplete-dropdown {
+  background: #121c2e;
+  border-color: #334155;
+  box-shadow: 4px 4px 0 #020617;
+}
+
+[data-theme="dark"] .autocomplete-item {
+  color: var(--ink);
+}
+
+[data-theme="dark"] .autocomplete-item.is-active {
+  background: #fde047;
+  color: #111111;
+}
+
+[data-theme="dark"] .autocomplete-item.is-active .autocomplete-id,
+[data-theme="dark"] .autocomplete-item.is-active .autocomplete-types {
+  color: #334155;
+}
+
+/* Pokédle setup, pills, banners y tablero */
+[data-theme="dark"] .secret-preview {
+  background: #0f172a;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .mystery-icon {
+  color: #111111;
+  border-color: #020617;
+}
+
+[data-theme="dark"] .stat-pill {
+  background: #1e293b;
+  color: var(--ink);
+  border-color: #334155;
+}
+
+[data-theme="dark"] .pill-secret,
+[data-theme="dark"] .pill-hidden-ok,
+[data-theme="dark"] .pill-shiny-stat {
+  color: #111111;
+  border-color: #020617;
+}
+
+[data-theme="dark"] .pill-visible {
+  background: #1e293b;
+  color: var(--ink);
+  border-color: #334155;
+}
+
+[data-theme="dark"] .pill-hiding-game {
+  background: #3b0764;
+  color: #ede9fe;
+  border-color: #7c3aed;
+}
+
+[data-theme="dark"] .result-banner {
+  color: #111111;
+  border-color: #020617;
+}
+
+[data-theme="dark"] .result-sprite {
+  background: #e2e8f0;
+  border-color: #020617;
+}
+
+[data-theme="dark"] .result-reward-manual {
+  background: #1e293b;
+  color: var(--ink);
+  border-color: #334155;
+}
+
+[data-theme="dark"] .legend-swatch {
+  border-color: #334155;
+}
+
+[data-theme="dark"] .guess-header-cell {
+  color: var(--ink);
+  border-bottom-color: #334155;
+}
+
+[data-theme="dark"] .guess-cell {
+  color: #111111;
+  border-color: #020617;
+  box-shadow: 2px 2px 0 rgba(2, 6, 23, 0.65);
+}
+
+[data-theme="dark"] .cell-sprite {
+  background: #e2e8f0;
+}
+
+[data-theme="dark"] .guess-sprite-name {
+  color: #111111;
+}
+
+[data-theme="dark"] .board-empty-hint {
+  border-color: #334155;
+}
+
+/* Cuenta en header y AccountModal */
+[data-theme="dark"] .account-header-pill {
+  background: #1e293b;
+  color: var(--ink);
+  border-color: #475569;
+  box-shadow: 3px 3px 0 #020617;
+}
+
+[data-theme="dark"] .account-header-pill:hover {
+  background: #2b3a55;
+  box-shadow: 4px 4px 0 #020617;
+}
+
+[data-theme="dark"] .account-header-divider {
+  background: #64748b;
+  opacity: 0.7;
+}
+
+[data-theme="dark"] .coin-pill {
+  background: #2a220c;
+  color: #fef08a;
+  border-color: #ca8a04;
+}
+
+[data-theme="dark"] .spark-pill {
+  background: #2e1065;
+  color: #ede9fe;
+  border-color: #7c3aed;
+}
+
+[data-theme="dark"] .account-modal-backdrop {
+  background: rgba(2, 6, 23, 0.74);
+}
+
+[data-theme="dark"] .account-active-banner {
+  background: #0f172a;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .account-list-item {
+  background: #19253b;
+  color: var(--ink);
+  border-color: #334155;
+}
+
+[data-theme="dark"] .account-list-item:hover {
+  background: #23324d;
+}
+
+[data-theme="dark"] .account-list-item.is-current {
+  background: #14532d;
+  color: #f0fdf4;
+  border-color: #22c55e;
+}
+
+[data-theme="dark"] .account-list-item.is-current .account-item-meta {
+  color: #bbf7d0;
+}
+
+[data-theme="dark"] .account-current-badge {
+  color: #111111;
+  border-color: #020617;
+}
+
+[data-theme="dark"] .account-transfer-section {
+  border-top-color: rgba(148, 163, 184, 0.25);
+}
+
+[data-theme="dark"] .account-feedback {
+  color: #111111;
+  border-color: #020617;
+}
+
+/* Gacha, Spark e Inventario */
+[data-theme="dark"] .gacha-rate-chip,
+[data-theme="dark"] .rarity-badge,
+[data-theme="dark"] .new-badge,
+[data-theme="dark"] .dup-badge,
+[data-theme="dark"] .spark-owned-badge,
+[data-theme="dark"] .spark-success-banner,
+[data-theme="dark"] .gacha-cost-tag {
+  color: #111111;
+  border-color: #020617;
+}
+
+[data-theme="dark"] .gacha-empty-pesos {
+  background: #2a220c;
+  color: #fde68a;
+  border-color: #ca8a04;
+}
+
+[data-theme="dark"] .gacha-ball-slot {
+  background: linear-gradient(180deg, #19253b 0%, #0f172a 100%);
+  border-color: #334155;
+  box-shadow: 3px 3px 0 #020617;
+}
+
+[data-theme="dark"] .gacha-ball-slot.rarity-ball-legendario,
+[data-theme="dark"] .gacha-ball-slot.rarity-ball-ultraente,
+[data-theme="dark"] .gacha-ball-slot.rarity-ball-mitico,
+[data-theme="dark"] .gacha-ball-slot.is-shiny-aura {
+  background: radial-gradient(circle at 50% 48%, rgba(250, 204, 21, 0.25) 0%, #121c2e 70%);
+}
+
+[data-theme="dark"] .gacha-ball-shadow {
+  background: rgba(2, 6, 23, 0.55);
+}
+
+[data-theme="dark"] .gacha-card,
+[data-theme="dark"] .inventory-card,
+[data-theme="dark"] .spark-card {
+  background: #19253b;
+  color: var(--ink);
+  border-color: #334155;
+  box-shadow: 3px 3px 0 #020617;
+}
+
+[data-theme="dark"] .spark-card.is-owned {
+  background: #1e293b;
+  border-color: #475569;
+}
+
+[data-theme="dark"] .gacha-card.is-shiny,
+[data-theme="dark"] .inventory-card.is-shiny {
+  background: linear-gradient(180deg, #422006 0%, #713f12 100%);
+  color: #fef9c3;
+  border-color: #facc15;
+  box-shadow: 0 0 0 2px #020617, 4px 4px 0 #020617;
+}
+
+[data-theme="dark"] .gacha-card.is-shiny .gacha-card-id,
+[data-theme="dark"] .inventory-card.is-shiny .inventory-card-id {
+  color: #fde68a;
+}
+
+[data-theme="dark"] .spark-section {
+  border-top-color: rgba(148, 163, 184, 0.25);
+}
+
+[data-theme="dark"] .spark-progress-track {
+  background: #0f172a;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .spark-tier-btn {
+  background: #1e293b;
+  color: var(--ink);
+  border-color: #334155;
+}
+
+[data-theme="dark"] .spark-tier-btn.is-unlocked {
+  background: #c4b5fd;
+  color: #111111;
+  border-color: #020617;
+}
+
+[data-theme="dark"] .spark-tier-btn.is-unlocked:hover:not(:disabled) {
+  background: #ddd6fe;
+}
+
+[data-theme="dark"] .spark-tier-btn.is-unlocked .spark-tier-title {
+  color: #1e1b4b;
+}
+
+[data-theme="dark"] .spark-modal-empty {
+  border-color: #334155;
+}
+
+/* Bosque de Eevee, Runner, botón de memes y botón flotante */
+[data-theme="dark"] .forest-music-control {
+  background: #1e293b;
+  color: var(--ink);
+  border-color: #334155;
+}
+
+[data-theme="dark"] .eevee-canvas-frame {
+  border-color: #334155;
+}
+
+[data-theme="dark"] .eevee-controls-hint kbd {
+  background: #1e293b;
+  color: var(--ink);
+  border-color: #475569;
+  box-shadow: 1px 1px 0 #020617;
+}
+
+[data-theme="dark"] .zorua-action-menu {
+  background: #121c2e;
+  color: var(--ink);
+  border-color: #334155;
+  box-shadow: 4px 4px 0 #020617;
+}
+
+[data-theme="dark"] .zorua-action-menu-head {
+  border-bottom-color: #334155;
+}
+
+[data-theme="dark"] .zorua-menu-close {
+  background: #1e293b;
+  color: var(--ink);
+  border-color: #475569;
+}
+
+[data-theme="dark"] .zorua-menu-close:hover {
+  background: #7f1d1d;
+  color: #fecaca;
+}
+
+[data-theme="dark"] .zorua-speech-bubble {
+  background: #19253b;
+  color: var(--ink);
+  border-color: #475569;
+  box-shadow: 3px 3px 0 #020617;
+}
+
+[data-theme="dark"] .zorua-speech-bubble::after {
+  border-top-color: #475569;
+}
+
+[data-theme="dark"] .zorua-speech-bubble.is-below::after {
+  border-top-color: transparent;
+  border-bottom-color: #475569;
+}
+
+[data-theme="dark"] .zorua-interact-hint {
+  background: rgba(18, 28, 46, 0.92);
+  color: var(--ink);
+  border-color: #475569;
+}
+
+[data-theme="dark"] .zorua-interact-hint kbd {
+  color: #111111;
+  border-color: #020617;
+}
+
+[data-theme="dark"] .forest-reward-toast {
+  color: #111111;
+  border-color: #020617;
+  box-shadow: 3px 3px 0 #020617;
+}
+
+[data-theme="dark"] .eevee-runner-score {
+  background: #1e293b;
+  color: var(--ink);
+}
+
+[data-theme="dark"] .eevee-runner-score.is-milestone {
+  background: var(--partial);
+  color: #111111;
+}
+
+[data-theme="dark"] .eevee-runner-best {
+  background: #2a220c;
+  color: #fef08a;
+  border-color: #ca8a04;
+}
+
+[data-theme="dark"] .eevee-runner-card {
+  background: #121c2e;
+  color: var(--ink);
+  border-color: #334155;
+  box-shadow: 5px 5px 0 #020617;
+}
+
+[data-theme="dark"] .eevee-runner-record-tag {
+  color: #111111;
+  border-color: #020617;
+}
+
+[data-theme="dark"] .eevee-forest-shell.is-fullscreen .eevee-touch-controls .retro-btn {
+  background-color: rgba(18, 28, 46, 0.86);
+  color: var(--ink);
+  border-color: #475569;
+}
+
+[data-theme="dark"] .eevee-forest-shell.is-fullscreen .eevee-touch-controls .btn-primary {
+  background-color: rgba(134, 239, 172, 0.9);
+  color: #111111;
+  border-color: #020617;
+}
+
+[data-theme="dark"] .meme-bubble {
+  background: #19253b;
+  color: var(--ink);
+  border-color: #475569;
+  box-shadow: 4px 4px 0 #020617;
+}
+
+[data-theme="dark"] .eevee-float-btn {
+  background: #1e293b;
+  color: var(--ink);
+  border-color: #475569;
+  box-shadow: 4px 4px 0 #020617;
+}
+
+[data-theme="dark"] .eevee-float-btn:hover {
+  background: #fde047;
+  color: #111111;
+  border-color: #020617;
 }

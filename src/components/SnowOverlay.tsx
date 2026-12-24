@@ -13,11 +13,14 @@ interface Snowflake {
 
 interface SnowOverlayProps {
   enabled: boolean;
+  theme?: 'dark' | 'light';
 }
 
 // Efecto de nevada suave a pantalla completa sin bloquear clics
-export function SnowOverlay({ enabled }: SnowOverlayProps) {
+export function SnowOverlay({ enabled, theme = 'dark' }: SnowOverlayProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const themeRef = useRef<'dark' | 'light'>(theme);
+  themeRef.current = theme;
 
   useEffect(() => {
     if (!enabled) return;
@@ -74,17 +77,31 @@ export function SnowOverlay({ enabled }: SnowOverlayProps) {
           f.x = Math.random() * width;
         }
 
-        // Borde celeste muy suave para que también se vea sobre el fondo claro de la página
-        ctx!.globalAlpha = f.alpha;
-        ctx!.fillStyle = '#bae6fd';
-        ctx!.beginPath();
-        ctx!.arc(drawX, f.y, f.r + 0.8, 0, Math.PI * 2);
-        ctx!.fill();
+        if (themeRef.current === 'dark') {
+          // En modo oscuro los copos brillan blanco puro con un halo celeste tenue
+          ctx!.globalAlpha = Math.min(1, f.alpha + 0.14);
+          ctx!.fillStyle = 'rgba(186, 230, 253, 0.35)';
+          ctx!.beginPath();
+          ctx!.arc(drawX, f.y, f.r + 0.9, 0, Math.PI * 2);
+          ctx!.fill();
 
-        ctx!.fillStyle = '#ffffff';
-        ctx!.beginPath();
-        ctx!.arc(drawX, f.y, f.r, 0, Math.PI * 2);
-        ctx!.fill();
+          ctx!.fillStyle = '#ffffff';
+          ctx!.beginPath();
+          ctx!.arc(drawX, f.y, f.r, 0, Math.PI * 2);
+          ctx!.fill();
+        } else {
+          // Borde celeste muy suave para que también se vea sobre el fondo claro de la página
+          ctx!.globalAlpha = f.alpha;
+          ctx!.fillStyle = '#bae6fd';
+          ctx!.beginPath();
+          ctx!.arc(drawX, f.y, f.r + 0.8, 0, Math.PI * 2);
+          ctx!.fill();
+
+          ctx!.fillStyle = '#ffffff';
+          ctx!.beginPath();
+          ctx!.arc(drawX, f.y, f.r, 0, Math.PI * 2);
+          ctx!.fill();
+        }
       }
 
       ctx!.globalAlpha = 1;
