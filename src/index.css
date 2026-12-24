@@ -1399,6 +1399,64 @@ body {
   white-space: nowrap;
 }
 
+/* Laguna de Mudkip y minijuego Salto en nenúfares 4x4 */
+.lagoon-canvas-frame {
+  background: #1b6ca8;
+}
+
+.lilypad-coin-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #fef9c3;
+  color: #111111;
+}
+
+.lilypad-rate-pill {
+  background: #e0f2fe;
+  color: #0c4a6e;
+}
+
+.lilypad-ready-banner {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 9;
+  max-width: calc(100% - 20px);
+  padding: 5px 12px;
+  background: rgba(255, 253, 248, 0.94);
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-align: center;
+  border: 2px solid var(--border-black);
+  border-radius: 999px;
+  box-shadow: 2px 2px 0 rgba(17, 17, 17, 0.45);
+}
+
+.lilypad-reward-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 8px 10px;
+  background: #fef9c3;
+  color: #111111;
+  border: 2px solid var(--border-black);
+  border-radius: 8px;
+  font-size: 0.86rem;
+}
+
+.lilypad-reward-total {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.9rem;
+}
+
 /* ===== Modo pantalla completa (Claro de Eevee y Carrera de saltos) ===== */
 .eevee-forest-shell.retro-panel.is-fullscreen {
   position: fixed;
@@ -3650,6 +3708,30 @@ body {
 [data-theme="dark"] .eevee-runner-record-tag {
   color: #111111;
   border-color: #020617;
+}
+
+[data-theme="dark"] .lilypad-coin-pill {
+  background: #2a220c;
+  color: #fef08a;
+  border-color: #ca8a04;
+}
+
+[data-theme="dark"] .lilypad-rate-pill {
+  background: #0c4a6e;
+  color: #e0f2fe;
+  border-color: #38bdf8;
+}
+
+[data-theme="dark"] .lilypad-ready-banner {
+  background: rgba(18, 28, 46, 0.94);
+  color: var(--ink);
+  border-color: #475569;
+}
+
+[data-theme="dark"] .lilypad-reward-box {
+  background: #2a220c;
+  color: #fef9c3;
+  border-color: #ca8a04;
 }
 
 [data-theme="dark"] .eevee-forest-shell.is-fullscreen .eevee-touch-controls .retro-btn {
