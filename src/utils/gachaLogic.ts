@@ -1,7 +1,15 @@
 import type { Pokemon } from '../types/pokemon';
 import { getPokemonBst, getPokemonCategories } from './pokedleLogic';
 
-export type GachaRarity = 'comun' | 'raro' | 'super-raro' | 'legendario' | 'mitico';
+export type GachaRarity =
+  | 'comun'
+  | 'raro'
+  | 'super-raro'
+  | 'legendario'
+  | 'ultraente'
+  | 'mitico';
+
+export type PokeballKind = 'poke' | 'great' | 'ultra' | 'master' | 'beast' | 'luxury';
 
 export interface RarityMeta {
   key: GachaRarity;
@@ -16,15 +24,31 @@ export const SHINY_CHANCE = 1 / 1000;
 const EEVEE_FAMILY_IDS = new Set([133, 134, 135, 136, 196, 197, 470, 471, 700]);
 
 export const RARITY_META: Record<GachaRarity, RarityMeta> = {
-  comun: { key: 'comun', label: 'Común', rateLabel: '73.49%' },
+  comun: { key: 'comun', label: 'Común', rateLabel: '72.99%' },
   raro: { key: 'raro', label: 'Raro', rateLabel: '25%' },
   'super-raro': { key: 'super-raro', label: 'Súper raro', rateLabel: '1%' },
   legendario: { key: 'legendario', label: 'Legendario', rateLabel: '0.5%' },
+  ultraente: { key: 'ultraente', label: 'Ultraente', rateLabel: '0.5%' },
   mitico: { key: 'mitico', label: 'Mítico', rateLabel: '0.01%' },
 };
 
+const POKEBALL_BY_RARITY: Record<GachaRarity, PokeballKind> = {
+  comun: 'poke',
+  raro: 'great',
+  'super-raro': 'ultra',
+  legendario: 'master',
+  ultraente: 'beast',
+  mitico: 'luxury',
+};
+
+/** Devuelve la Poké Ball correspondiente a la rareza indicada. */
+export function getPokeballForRarity(rarity: GachaRarity): PokeballKind {
+  return POKEBALL_BY_RARITY[rarity];
+}
+
 export interface GachaPools {
   mitico: Pokemon[];
+  ultraente: Pokemon[];
   legendario: Pokemon[];
   'super-raro': Pokemon[];
   raro: Pokemon[];
@@ -35,6 +59,8 @@ export interface GachaPools {
 export function getPokemonRarity(pokemon: Pokemon): GachaRarity {
   const categories = getPokemonCategories(pokemon);
   if (categories.includes('Mítico')) return 'mitico';
+  // Ultraente va antes que Legendario para que siempre salgan en Beast Ball
+  if (categories.includes('Ultraente')) return 'ultraente';
   if (categories.includes('Legendario')) return 'legendario';
   if (
     categories.includes('Pseudo-legendario') ||
@@ -47,10 +73,11 @@ export function getPokemonRarity(pokemon: Pokemon): GachaRarity {
   return 'comun';
 }
 
-/** Construye los 5 pools de rareza disjuntos a partir de la Pokédex. */
+/** Construye los 6 pools de rareza disjuntos a partir de la Pokédex. */
 export function buildGachaPools(pokemonList: Pokemon[]): GachaPools {
   const pools: GachaPools = {
     mitico: [],
+    ultraente: [],
     legendario: [],
     'super-raro': [],
     raro: [],
@@ -78,8 +105,9 @@ export function rollRarity(): GachaRarity {
   const roll = Math.random();
   if (roll < 0.0001) return 'mitico';
   if (roll < 0.0051) return 'legendario';
-  if (roll < 0.0151) return 'super-raro';
-  if (roll < 0.2651) return 'raro';
+  if (roll < 0.0101) return 'ultraente';
+  if (roll < 0.0201) return 'super-raro';
+  if (roll < 0.2701) return 'raro';
   return 'comun';
 }
 
@@ -138,9 +166,9 @@ export const SPARK_TIERS: SparkTierMeta[] = [
   },
   {
     cost: 400,
-    title: 'Legendario',
-    description: 'Elige cualquier Pokémon Legendario.',
-    allowedRarities: ['legendario'],
+    title: 'Legendario / Ultraente',
+    description: 'Elige cualquier Pokémon Legendario o Ultraente.',
+    allowedRarities: ['legendario', 'ultraente'],
   },
   {
     cost: 500,

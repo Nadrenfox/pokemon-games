@@ -2293,6 +2293,250 @@ body {
   }
 }
 
+@keyframes gachaCardReveal {
+  0% {
+    opacity: 0;
+    transform: scale(0.68);
+    box-shadow: 0 0 28px 6px rgba(254, 240, 138, 0.95), 3px 3px 0 var(--border-black);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.05);
+    box-shadow: 0 0 18px 2px rgba(254, 240, 138, 0.55), 3px 3px 0 var(--border-black);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    box-shadow: 3px 3px 0 var(--border-black);
+  }
+}
+
+@keyframes ballDropIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-44px) scale(0.75);
+  }
+  58% {
+    opacity: 1;
+    transform: translateY(4px) scale(1.06, 0.92);
+  }
+  80% {
+    transform: translateY(-4px) scale(0.97, 1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ballWobble {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  18% {
+    transform: rotate(-16deg);
+  }
+  36% {
+    transform: rotate(14deg);
+  }
+  54% {
+    transform: rotate(-10deg);
+  }
+  72% {
+    transform: rotate(7deg);
+  }
+}
+
+@keyframes ballOpenBurst {
+  0% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+    filter: brightness(1);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.18) rotate(-4deg);
+    filter: brightness(1.85);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.7) rotate(6deg);
+    filter: brightness(2.4);
+  }
+}
+
+@keyframes ballFlashExpand {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.25);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.75);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.25);
+  }
+}
+
+@keyframes ballBurstRays {
+  0% {
+    opacity: 0;
+    transform: scale(0.25) rotate(0deg);
+  }
+  35% {
+    opacity: 0.95;
+    transform: scale(1.05) rotate(18deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.55) rotate(42deg);
+  }
+}
+
+.gacha-skip-btn {
+  padding: 5px 12px;
+  font-size: 0.82rem;
+}
+
+.gacha-cards-grid.is-animating-open {
+  cursor: pointer;
+}
+
+.gacha-ball-slot {
+  position: relative;
+  min-height: 174px;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  background: linear-gradient(180deg, #fffdf8 0%, #f3efe4 100%);
+  border: 3px solid var(--border-black);
+  border-radius: 10px;
+  box-shadow: 3px 3px 0 var(--border-black);
+  overflow: hidden;
+  user-select: none;
+}
+
+.gacha-ball-slot.rarity-ball-legendario,
+.gacha-ball-slot.rarity-ball-ultraente,
+.gacha-ball-slot.rarity-ball-mitico,
+.gacha-ball-slot.is-shiny-aura {
+  background: radial-gradient(circle at 50% 48%, #fef9c3 0%, #fffdf8 68%);
+}
+
+.gacha-ball-stage {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  opacity: 0;
+  animation: ballDropIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) var(--enter-delay, 0ms) forwards;
+}
+
+.gacha-ball-wrap {
+  transform-origin: 50% 82%;
+}
+
+.gacha-ball-slot.is-sealed .gacha-ball-wrap {
+  animation: ballWobble 0.56s ease-in-out calc(var(--enter-delay, 0ms) + 0.32s) infinite;
+}
+
+.gacha-ball-slot.is-opening .gacha-ball-stage {
+  opacity: 1;
+  animation: none;
+}
+
+.gacha-ball-slot.is-opening .gacha-ball-wrap {
+  animation: ballOpenBurst 0.34s ease-out forwards;
+}
+
+.gacha-ball-shadow {
+  width: 54px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgba(17, 17, 17, 0.22);
+  margin-top: -6px;
+}
+
+.gacha-ball-slot.is-opening .gacha-ball-shadow {
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.pokeball-svg {
+  display: block;
+  filter: drop-shadow(0 3px 0 rgba(17, 17, 17, 0.22));
+}
+
+.gacha-ball-flash,
+.gacha-ball-burst {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 110px;
+  height: 110px;
+  margin-left: -55px;
+  margin-top: -55px;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.gacha-ball-flash {
+  z-index: 3;
+  background: radial-gradient(
+    circle,
+    #ffffff 0%,
+    #fef08a 42%,
+    rgba(253, 224, 71, 0) 75%
+  );
+}
+
+.gacha-ball-burst {
+  z-index: 1;
+  width: 150px;
+  height: 150px;
+  margin-left: -75px;
+  margin-top: -75px;
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(253, 224, 71, 0.85) 0deg 12deg,
+    rgba(255, 255, 255, 0) 12deg 30deg
+  );
+  -webkit-mask-image: radial-gradient(circle, #000 18%, transparent 72%);
+  mask-image: radial-gradient(circle, #000 18%, transparent 72%);
+}
+
+.gacha-ball-slot.is-opening .gacha-ball-flash {
+  animation: ballFlashExpand 0.34s ease-out forwards;
+}
+
+.gacha-ball-slot.is-opening .gacha-ball-burst {
+  animation: ballBurstRays 0.36s ease-out forwards;
+}
+
+.gacha-ball-slot.rarity-ball-ultraente .gacha-ball-flash {
+  background: radial-gradient(
+    circle,
+    #ffffff 0%,
+    #7dd3fc 42%,
+    rgba(56, 189, 248, 0) 75%
+  );
+}
+
+.gacha-ball-slot.rarity-ball-mitico .gacha-ball-flash {
+  background: radial-gradient(
+    circle,
+    #ffffff 0%,
+    #e9d5ff 44%,
+    rgba(192, 132, 252, 0) 75%
+  );
+}
+
 .gacha-card,
 .inventory-card {
   display: flex;
@@ -2310,6 +2554,10 @@ body {
 .gacha-card {
   opacity: 0;
   animation: gachaPop 0.28s ease-out forwards;
+}
+
+.gacha-card.is-revealed-pop {
+  animation: gachaCardReveal 0.34s cubic-bezier(0.18, 1.25, 0.4, 1) forwards;
 }
 
 .gacha-card.is-shiny,
@@ -2391,6 +2639,10 @@ body {
 
 .rarity-legendario {
   background: #fde047;
+}
+
+.rarity-ultraente {
+  background: linear-gradient(135deg, #93c5fd 0%, #fde68a 100%);
 }
 
 .rarity-mitico {
