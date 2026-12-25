@@ -15,6 +15,8 @@ export interface Pokemon {
   isMythical: boolean;
   isBaby?: boolean;
   categories?: string[];
+  gachaOnly?: boolean;
+  isForm?: boolean;
 }
 
 export type MatchStatus = 'exact' | 'partial' | 'miss';

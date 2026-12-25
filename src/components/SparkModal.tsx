@@ -4,6 +4,7 @@ import type { Pokemon } from '../types/pokemon';
 import type { CollectedPokemon } from '../utils/accountStore';
 import {
   getPokemonRarity,
+  getPokemonSpriteFallbackUrl,
   getPokemonSpriteUrl,
   RARITY_META,
   type GachaRarity,
@@ -189,6 +190,17 @@ export function SparkModal({
                       alt={pokemon.name}
                       className="spark-card-sprite"
                       loading="lazy"
+                      onError={(e) => {
+                        const img = e.currentTarget;
+                        const fallback = getPokemonSpriteFallbackUrl(
+                          pokemon,
+                          false,
+                          img.currentSrc || img.src
+                        );
+                        if (fallback) {
+                          img.src = fallback;
+                        }
+                      }}
                     />
                   </div>
 

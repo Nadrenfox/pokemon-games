@@ -63,6 +63,11 @@ export function getPokemonRarity(pokemon: Pokemon): GachaRarity {
   if (categories.includes('Ultraente')) return 'ultraente';
   if (categories.includes('Legendario')) return 'legendario';
   if (
+    pokemon.gachaOnly ||
+    pokemon.isForm ||
+    categories.includes('Mega') ||
+    categories.includes('Regional') ||
+    categories.includes('Paradoja') ||
     categories.includes('Pseudo-legendario') ||
     categories.includes('Inicial') ||
     EEVEE_FAMILY_IDS.has(pokemon.id)
@@ -97,7 +102,31 @@ export function getPokemonSpriteUrl(pokemon: Pokemon, shiny: boolean): string {
   if (shiny) {
     return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/shiny/${pokemon.id}.png`;
   }
-  return pokemon.sprite;
+  return (
+    pokemon.sprite ||
+    `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${pokemon.id}.png`
+  );
+}
+
+/** Respaldo si el sprite shiny o de forma especial falla al cargar. */
+export function getPokemonSpriteFallbackUrl(pokemon: Pokemon, shiny: boolean, currentSrc: string): string | null {
+  const artworkShiny = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/${pokemon.id}.png`;
+  const artworkNormal = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${pokemon.id}.png`;
+
+  if (shiny) {
+    if (currentSrc !== artworkShiny && !currentSrc.includes('official-artwork')) {
+      return artworkShiny;
+    }
+    if (pokemon.sprite && currentSrc !== pokemon.sprite) {
+      return pokemon.sprite;
+    }
+    return null;
+  }
+
+  if (currentSrc !== artworkNormal) {
+    return artworkNormal;
+  }
+  return null;
 }
 
 /** Sortea una rareza según las probabilidades exactas (100% total). */

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import gachaFormsData from './data/gachaForms.json';
 import pokemonData from './data/pokemon.json';
 import type { Pokemon } from './types/pokemon';
 import { useAccount } from './hooks/useAccount';
@@ -42,6 +43,19 @@ const NAV_TABS: NavTab[] = [
 ];
 
 const POKEMON_LIST = pokemonData as Pokemon[];
+
+// Lista exclusiva para Gacha, Spark e Inventario (incluye Megas y formas regionales sin alterar Pokédle)
+const GACHA_POKEMON_LIST: Pokemon[] = (() => {
+  const seenIds = new Set<number>();
+  const combined: Pokemon[] = [];
+  for (const pokemon of [...POKEMON_LIST, ...(gachaFormsData as unknown as Pokemon[])]) {
+    if (!seenIds.has(pokemon.id)) {
+      seenIds.add(pokemon.id);
+      combined.push(pokemon);
+    }
+  }
+  return combined;
+})();
 
 export function App() {
   const [activeGame, setActiveGame] = useState<GameId>('pokedle');
@@ -189,12 +203,12 @@ export function App() {
 
         {activeGame === 'gacha' && (
           <GachaGame
-            pokemonList={POKEMON_LIST}
+            pokemonList={GACHA_POKEMON_LIST}
             pesos={pesos}
             sparkPoints={sparkPoints}
             inventory={activeAccount?.inventory ?? []}
-            onPull={(count) => spendAndPull(count, POKEMON_LIST)}
-            onRedeemSpark={(pokemonId, cost) => redeemSpark(pokemonId, cost, POKEMON_LIST)}
+            onPull={(count) => spendAndPull(count, GACHA_POKEMON_LIST)}
+            onRedeemSpark={(pokemonId, cost) => redeemSpark(pokemonId, cost, GACHA_POKEMON_LIST)}
             onGoToInventory={() => setActiveGame('inventory')}
           />
         )}
@@ -202,7 +216,7 @@ export function App() {
         {activeGame === 'inventory' && (
           <InventoryView
             inventory={activeAccount?.inventory ?? []}
-            pokemonList={POKEMON_LIST}
+            pokemonList={GACHA_POKEMON_LIST}
             onGoToGacha={() => setActiveGame('gacha')}
           />
         )}

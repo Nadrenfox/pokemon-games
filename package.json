@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "fetch-pokemon": "node scripts/fetch-pokemon.mjs"
+    "fetch-pokemon": "node scripts/fetch-pokemon.mjs",
+    "fetch-gacha-forms": "node scripts/fetch-gacha-forms.mjs"
   },
   "dependencies": {
     "react": "^19.0.0",

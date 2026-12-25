@@ -3,6 +3,7 @@ import type { Pokemon } from '../types/pokemon';
 import type { CollectedPokemon } from '../utils/accountStore';
 import {
   getPokemonRarity,
+  getPokemonSpriteFallbackUrl,
   getPokemonSpriteUrl,
   RARITY_META,
   type GachaRarity,
@@ -207,6 +208,17 @@ export function InventoryView({ inventory, pokemonList, onGoToGacha }: Inventory
                     alt={`${pokemon.name}${entry.shiny ? ' Shiny' : ''}`}
                     className="inventory-card-sprite"
                     loading="lazy"
+                    onError={(e) => {
+                      const img = e.currentTarget;
+                      const fallback = getPokemonSpriteFallbackUrl(
+                        pokemon,
+                        entry.shiny,
+                        img.currentSrc || img.src
+                      );
+                      if (fallback) {
+                        img.src = fallback;
+                      }
+                    }}
                   />
                 </div>
 

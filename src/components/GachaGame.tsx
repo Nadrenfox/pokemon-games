@@ -5,6 +5,7 @@ import type { CollectedPokemon } from '../utils/accountStore';
 import {
   GACHA_PULL_COST,
   getPokeballForRarity,
+  getPokemonSpriteFallbackUrl,
   getPokemonSpriteUrl,
   RARITY_META,
   SPARK_MAX_TIER_COST,
@@ -415,6 +416,17 @@ export function GachaGame({
                       src={spriteUrl}
                       alt={`${item.pokemon.name}${item.shiny ? ' Shiny' : ''}`}
                       className="gacha-card-sprite"
+                      onError={(e) => {
+                        const img = e.currentTarget;
+                        const fallback = getPokemonSpriteFallbackUrl(
+                          item.pokemon,
+                          item.shiny,
+                          img.currentSrc || img.src
+                        );
+                        if (fallback) {
+                          img.src = fallback;
+                        }
+                      }}
                     />
                   </div>
 
