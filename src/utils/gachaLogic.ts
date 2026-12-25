@@ -67,6 +67,7 @@ export function getPokemonRarity(pokemon: Pokemon): GachaRarity {
     pokemon.isForm ||
     categories.includes('Mega') ||
     categories.includes('Regional') ||
+    categories.includes('Gigantamax') ||
     categories.includes('Paradoja') ||
     categories.includes('Pseudo-legendario') ||
     categories.includes('Inicial') ||

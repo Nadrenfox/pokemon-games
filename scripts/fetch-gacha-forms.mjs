@@ -76,13 +76,30 @@ function capitalizeWords(slug) {
 }
 
 /**
- * Determina si un slug de PokéAPI (id >= 10001) corresponde a una Megaevolución
- * o a una Forma Regional válida, excluyendo tótems, Gigamax y gorras.
+ * Determina si un slug de PokéAPI (id >= 10001) corresponde a una Megaevolución,
+ * una Forma Regional o una forma Gigamax válida, excluyendo tótems y gorras.
  */
 function classifyFormSlug(name) {
   if (!name) return null;
-  if (name.includes('-totem') || name.includes('-gmax') || name.includes('-cap')) {
+  if (name.includes('-totem') || name.includes('-cap')) {
     return null;
+  }
+
+  // Formas Gigamax (ej. charizard-gmax, gengar-gmax, urshifu-single-strike-gmax)
+  if (name.endsWith('-gmax')) {
+    return {
+      kind: 'Gigantamax',
+      variant: name.includes('single-strike')
+        ? 'Brusco'
+        : name.includes('rapid-strike')
+          ? 'Fluido'
+          : name.includes('low-key')
+            ? 'Grave'
+            : name.includes('amped')
+              ? 'Agudo'
+              : '',
+      generation: 8,
+    };
   }
 
   // Megaevoluciones (ej. charizard-mega-x, venusaur-mega)
@@ -134,6 +151,11 @@ function classifyFormSlug(name) {
 
 /** Construye el nombre en español de la forma a partir del nombre base. */
 function buildFormSpanishName(baseName, formMeta) {
+  if (formMeta.kind === 'Gigantamax') {
+    if (!formMeta.variant) return `${baseName} Gigamax`;
+    return `${baseName} Gigamax (${formMeta.variant})`;
+  }
+
   if (formMeta.kind === 'Mega') {
     if (!formMeta.variant) return `${baseName} Mega`;
     if (formMeta.variant === 'x' || formMeta.variant === 'y') {
@@ -222,7 +244,9 @@ async function main() {
     candidates.push({ id, name: entry.name, url: entry.url, formMeta });
   }
 
-  console.log(`Formas detectadas (Megas y Regionales): ${candidates.length}. Descargando detalles...`);
+  console.log(
+    `Formas detectadas (Megas, Regionales y Gigamax): ${candidates.length}. Descargando detalles...`
+  );
 
   const results = new Array(candidates.length);
   let cursor = 0;
