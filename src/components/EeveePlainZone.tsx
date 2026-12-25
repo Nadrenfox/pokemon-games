@@ -161,10 +161,35 @@ interface EeveelutionActor {
 interface EeveelutionSpriteBundle {
   idleImg: HTMLImageElement;
   idleReady: boolean;
+  idleBottomPad: number;
   walkImg: HTMLImageElement;
   walkReady: boolean;
+  walkBottomPad: number;
   fallbackImg: HTMLImageElement | null;
   fallbackReady: boolean;
+}
+
+/** Mide cuántos píxeles transparentes hay debajo de los pies del primer frame PMD. */
+function measureFrameBottomPad(img: HTMLImageElement, frameW: number, frameH: number): number {
+  try {
+    const c = document.createElement('canvas');
+    c.width = frameW;
+    c.height = frameH;
+    const g = c.getContext('2d');
+    if (!g) return 10;
+    g.drawImage(img, 0, 0, frameW, frameH, 0, 0, frameW, frameH);
+    const data = g.getImageData(0, 0, frameW, frameH).data;
+    for (let y = frameH - 1; y >= 0; y--) {
+      for (let x = 0; x < frameW; x++) {
+        if (data[(y * frameW + x) * 4 + 3] > 20) {
+          return Math.max(0, frameH - 1 - y);
+        }
+      }
+    }
+  } catch {
+    // Fallback si el navegador bloquea getImageData
+  }
+  return 10;
 }
 
 interface DialogState {
@@ -337,9 +362,10 @@ function drawEeveelutionSprite(
     const sx = frameIdx * frameW;
     const sy = Math.min(row * frameH, Math.max(0, pmdImg.naturalHeight - frameH));
 
-    // Escala 3x exacta (1 px de sprite PMD = 1 px lógico del mundo)
+    // Escala 3x exacta (1 px de sprite PMD = 1 px lógico del mundo) apoyando los pies sobre la sombra
     const drawW = frameW * WORLD_RENDER_SCALE;
     const drawH = frameH * WORLD_RENDER_SCALE;
+    const bottomPad = useWalk ? bundle.walkBottomPad : bundle.idleBottomPad;
 
     ctx.drawImage(
       pmdImg,
@@ -348,7 +374,7 @@ function drawEeveelutionSprite(
       frameW,
       frameH,
       Math.round(px - drawW / 2),
-      Math.round(py - drawH + 5 * WORLD_RENDER_SCALE),
+      Math.round(py - drawH + bottomPad * WORLD_RENDER_SCALE),
       drawW,
       drawH
     );
@@ -520,16 +546,22 @@ export function EeveePlainZone({ onReturnToForest }: EeveePlainZoneProps) {
     }
 
     for (const def of EEVEELUTION_DEFS) {
+      const meta = EEVEELUTION_META[def.key];
       const bundle: EeveelutionSpriteBundle = {
         idleImg: new Image(),
         idleReady: false,
+        idleBottomPad: 10,
         walkImg: new Image(),
         walkReady: false,
+        walkBottomPad: 10,
         fallbackImg: null,
         fallbackReady: false,
       };
 
       bundle.idleImg.onload = () => {
+        const frameH = meta?.idle?.frameH || Math.max(1, Math.floor(bundle.idleImg.naturalHeight / 8));
+        const frameW = meta?.idle?.frameW || frameH;
+        bundle.idleBottomPad = measureFrameBottomPad(bundle.idleImg, frameW, frameH);
         bundle.idleReady = true;
       };
       bundle.idleImg.onerror = () => {
@@ -538,6 +570,9 @@ export function EeveePlainZone({ onReturnToForest }: EeveePlainZoneProps) {
       bundle.idleImg.src = `/eeveelutions/${def.key}-idle.png`;
 
       bundle.walkImg.onload = () => {
+        const frameH = meta?.walk?.frameH || Math.max(1, Math.floor(bundle.walkImg.naturalHeight / 8));
+        const frameW = meta?.walk?.frameW || frameH;
+        bundle.walkBottomPad = measureFrameBottomPad(bundle.walkImg, frameW, frameH);
         bundle.walkReady = true;
       };
       bundle.walkImg.onerror = () => {
@@ -865,18 +900,22 @@ export function EeveePlainZone({ onReturnToForest }: EeveePlainZoneProps) {
             drawEeveelutionSprite(ctx, entity.actor, bundle, state.animTime);
           }
 
-          // Indicador "!" sutil sobre Espeon cuando Eevee está cerca y no hay globo abierto
+          // Indicador "!" sutil encima de la cabeza de Espeon cuando Eevee está cerca y no hay globo abierto
           if (
             entity.actor.isLeader &&
             nearest?.key === entity.actor.key &&
             !activeDialogKeyRef.current
           ) {
             const bob = Math.floor(state.animTime * 3) % 2;
-            ctx.fillStyle = '#fde047';
-            ctx.fillRect(entity.actor.x - 4, entity.actor.y - 34 - bob, 8, 9);
+            const iconX = Math.round(entity.actor.x - 4);
+            const iconY = Math.round(entity.actor.y - 44 - bob);
             ctx.fillStyle = '#111111';
-            ctx.fillRect(entity.actor.x - 1, entity.actor.y - 33 - bob, 2, 4);
-            ctx.fillRect(entity.actor.x - 1, entity.actor.y - 28 - bob, 2, 2);
+            ctx.fillRect(iconX - 1, iconY - 1, 10, 11);
+            ctx.fillStyle = '#fde047';
+            ctx.fillRect(iconX, iconY, 8, 9);
+            ctx.fillStyle = '#111111';
+            ctx.fillRect(entity.actor.x - 1, iconY + 1, 2, 4);
+            ctx.fillRect(entity.actor.x - 1, iconY + 6, 2, 2);
           }
         }
       }
