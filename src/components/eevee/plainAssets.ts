@@ -222,33 +222,91 @@ export function createPlainGroundCanvas(): HTMLCanvasElement {
     }
   }
 
-  // 2. Plazoleta de tierra suave delante de la Casa de Eevee
-  drawPixelEllipse(ctx, 180, 104, 34, 13, '#b89660');
-  drawPixelEllipse(ctx, 180, 104, 30, 10, '#d7ba84');
+  // 2. Halo de césped claro soleado rodeando la Casa de Eevee (estilo PMD)
+  drawPixelEllipse(ctx, 180, 92, 82, 42, '#86cd5b');
+  drawPixelEllipse(ctx, 180, 92, 68, 34, '#c9e88d');
+  drawPixelEllipse(ctx, 180, 91, 52, 25, '#d9f09f');
+  // Detalles orgánicos en el borde del halo soleado
+  const haloTufts: [number, number, number, number, string][] = [
+    [122, 84, 14, 8, '#c9e88d'],
+    [238, 86, 14, 8, '#c9e88d'],
+    [146, 114, 16, 7, '#c9e88d'],
+    [214, 114, 16, 7, '#c9e88d'],
+    [180, 66, 28, 10, '#d9f09f'],
+  ];
+  for (const [hx, hy, rx, ry, col] of haloTufts) {
+    drawPixelEllipse(ctx, hx, hy, rx, ry, col);
+  }
 
-  // 3. Caminito de piedra empedrado desde la puerta hacia el borde sur
-  ctx.fillStyle = '#a48352';
+  // 3. Caminito de piedra unido (adoquinado crema/beige claro con juntas sutiles gris arena)
+  // Plazoleta semicircular frente a la puerta conectada al caminito
+  drawPixelEllipse(ctx, 180, 102, 24, 10, '#8f856f');
+  drawPixelEllipse(ctx, 180, 102, 22, 8, '#a69b84');
+
+  // Fondo de juntas arena del camino principal hasta el borde sur
+  ctx.fillStyle = '#8f856f';
+  ctx.fillRect(164, 102, 32, WORLD_HEIGHT - 102);
+  ctx.fillStyle = '#a69b84';
   ctx.fillRect(165, 102, 30, WORLD_HEIGHT - 102);
-  ctx.fillStyle = '#cfb17c';
-  ctx.fillRect(168, 102, 24, WORLD_HEIGHT - 102);
 
-  // Piedras redondeadas del empedrado
-  const cobbleRows = 14;
-  for (let row = 0; row < cobbleRows; row++) {
-    const py = 108 + row * 8;
-    const offset = row % 2 === 0 ? 0 : 4;
-    const stones = [
-      { x: 171 + offset, rx: 4, ry: 3 },
-      { x: 180 + (row % 2 === 0 ? 1 : -1), rx: 4, ry: 3 },
-      { x: 189 - offset, rx: 4, ry: 3 },
-    ];
-    for (let i = 0; i < stones.length; i++) {
-      const s = stones[i];
-      drawPixelEllipse(ctx, s.x, py, s.rx, s.ry, '#6b655c');
-      drawPixelEllipse(ctx, s.x, py, s.rx - 1, s.ry - 1, (row + i) % 2 === 0 ? '#c4bfb4' : '#b2aba0');
-      ctx.fillStyle = '#e7e2d7';
-      ctx.fillRect(s.x - 2, py - 1, 2, 1);
+  // Dibuja una baldosa irregular de piedra crema/beige con bisel suave
+  const drawFlagstone = (
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    toneIdx: number
+  ) => {
+    const fills = ['#efe5cf', '#e6dac0', '#dfd2b5', '#f3ead6'];
+    const fill = fills[toneIdx % fills.length];
+    // Cuerpo interior dejando 1px de junta gris arena alrededor
+    ctx.fillStyle = fill;
+    ctx.fillRect(x + 1, y, w - 2, h);
+    ctx.fillRect(x, y + 1, w, h - 2);
+    // Brillo superior cálido
+    ctx.fillStyle = '#faf4e6';
+    ctx.fillRect(x + 1, y, Math.max(1, w - 3), 1);
+    // Sombra inferior sutil
+    ctx.fillStyle = '#c8ba9d';
+    ctx.fillRect(x + 1, y + h - 1, Math.max(1, w - 2), 1);
+  };
+
+  // Baldosas de la plazoleta frontal de la casa
+  const plazaStones: [number, number, number, number, number][] = [
+    [162, 97, 8, 5, 0],
+    [171, 96, 9, 5, 1],
+    [181, 96, 9, 5, 3],
+    [191, 97, 7, 5, 2],
+    [159, 103, 7, 4, 2],
+    [194, 103, 7, 4, 0],
+  ];
+  for (const [sx, sy, sw, sh, t] of plazaStones) {
+    drawFlagstone(sx, sy, sw, sh, t);
+  }
+
+  // Filas alternadas de adoquines unidos a lo largo de todo el caminito sur
+  const rowPatterns: [number, number][] = [
+    [166, 9],
+    [176, 9],
+    [186, 8],
+  ];
+  const altPatterns: [number, number][] = [
+    [166, 6],
+    [173, 10],
+    [184, 10],
+  ];
+  const rowHeight = 6;
+  let rowIndex = 0;
+  for (let py = 103; py < WORLD_HEIGHT; py += rowHeight) {
+    const pattern = rowIndex % 2 === 0 ? rowPatterns : altPatterns;
+    for (let i = 0; i < pattern.length; i++) {
+      const [bx, bw] = pattern[i];
+      const jitter = ((rowIndex * 7 + i * 3) % 3) - 1;
+      const sx = bx + (i === 0 ? 0 : jitter);
+      const sw = Math.max(5, bw - (i === 0 ? 0 : Math.abs(jitter)));
+      drawFlagstone(sx, py, sw, rowHeight - 1, rowIndex + i * 2);
     }
+    rowIndex++;
   }
 
   // 4. Pequeño lago rodeado de piedras a la derecha
@@ -340,246 +398,407 @@ export function createPlainPropSprites(): PlainSpriteMap {
 }
 
 /**
- * Casa de Eevee inspirada en Pokémon Mundo Misterioso (~76x72 px lógicos):
- * cúpula dorada/marrón con mechón superior, dos grandes orejas puntiagudas con
- * franjas oscuras, collar crema de troncos/piedras, dos ojos/ventanas con cruz
- * amarilla brillante, puerta/boca oscura y hojitas decorativas.
+ * Casa de Eevee fiel al estilo clásico de Pokémon Mundo Misterioso (~82x84 px lógicos):
+ * paleta cálida dorada/ámbar con sombreado curvo, orejas altas y ovaladas con franjas
+ * horizontales de madera/bambú y hojitas verdes, mechones puntiagudos de paja dorada,
+ * ojos/ventanas ovalados altos con cruz amarilla nítida, collar crema unido en herradura
+ * con brotes verdes y florecitas blancas, y puerta en arco con umbral de madera cálida.
  */
 function renderEeveeHouseSprite(): HTMLCanvasElement {
-  const w = 78;
-  const h = 74;
+  const w = 82;
+  const h = 84;
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
   const ctx = c.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
 
-  const cx = 39;
+  const cx = 41;
 
-  // Sombra amplia en la base
-  drawPixelEllipse(ctx, cx, 67, 34, 7, 'rgba(20, 48, 18, 0.34)');
+  // Sombra suave proyectada sobre el césped soleado
+  drawPixelEllipse(ctx, cx, 77, 34, 6, 'rgba(52, 84, 30, 0.30)');
 
-  // --- DOS GRANDES OREJAS PUNTIAGUDAS DE EEVEE ---
-  // Oreja izquierda (inclinada arriba-izquierda)
-  for (let t = 0; t <= 28; t++) {
-    const px = Math.round(23 - t * 0.65);
-    const py = Math.round(30 - t * 0.92);
-    const halfW = Math.max(1, Math.round(7.5 * (1 - t / 31)));
-    // Contorno oscuro
-    ctx.fillStyle = '#4e2e14';
-    ctx.fillRect(px - halfW - 1, py - 1, halfW * 2 + 2, 3);
-    // Exterior marrón dorado
-    ctx.fillStyle = t < 16 ? '#c68a46' : '#a86f32';
-    ctx.fillRect(px - halfW, py, halfW * 2, 2);
-    // Interior oscuro con franja sutil
-    if (halfW >= 3 && t >= 4 && t <= 22) {
-      ctx.fillStyle = t % 5 === 0 ? '#5c361b' : '#3a200f';
-      ctx.fillRect(px - halfW + 2, py, (halfW - 2) * 2, 2);
+  // --- OREJAS ALTAS, VERTICALES Y LIGERAMENTE CURVAS/OVALADAS ---
+  const drawEeveeEar = (side: -1 | 1) => {
+    const totalSteps = 31;
+    // Primero contorno exterior oscuro
+    for (let t = 0; t <= totalSteps; t++) {
+      const u = t / totalSteps; // 0 = base en la cúpula, 1 = punta superior
+      // Curva vertical suave, apenas inclinada hacia afuera
+      const curveX = side * (13 + Math.sin(u * Math.PI * 0.72) * 8.5 + u * 2.5);
+      const px = Math.round(cx + curveX);
+      const py = Math.round(35 - t * 1.0);
+      // Perfil ovalado más ancho en la zona media y afinado en punta
+      const profile = Math.sin(Math.pow(u, 0.78) * Math.PI);
+      const halfW = Math.max(1, Math.round(1.5 + profile * 5.8));
+
+      ctx.fillStyle = '#5c330c';
+      ctx.fillRect(px - halfW - 1, py - 1, halfW * 2 + 2, 3);
     }
-  }
 
-  // Oreja derecha (inclinada arriba-derecha)
-  for (let t = 0; t <= 28; t++) {
-    const px = Math.round(55 + t * 0.65);
-    const py = Math.round(30 - t * 0.92);
-    const halfW = Math.max(1, Math.round(7.5 * (1 - t / 31)));
-    ctx.fillStyle = '#4e2e14';
-    ctx.fillRect(px - halfW - 1, py - 1, halfW * 2 + 2, 3);
-    ctx.fillStyle = t < 16 ? '#c68a46' : '#a86f32';
-    ctx.fillRect(px - halfW, py, halfW * 2, 2);
-    if (halfW >= 3 && t >= 4 && t <= 22) {
-      ctx.fillStyle = t % 5 === 0 ? '#5c361b' : '#3a200f';
-      ctx.fillRect(px - halfW + 2, py, (halfW - 2) * 2, 2);
-    }
-  }
+    // Relleno dorado exterior + interior oscuro con franjas horizontales de madera/bambú
+    for (let t = 0; t <= totalSteps; t++) {
+      const u = t / totalSteps;
+      const curveX = side * (13 + Math.sin(u * Math.PI * 0.72) * 8.5 + u * 2.5);
+      const px = Math.round(cx + curveX);
+      const py = Math.round(35 - t * 1.0);
+      const profile = Math.sin(Math.pow(u, 0.78) * Math.PI);
+      const halfW = Math.max(1, Math.round(1.5 + profile * 5.8));
 
-  // --- CÚPULA DORADA/MARRÓN PRINCIPAL ---
-  // Contorno oscuro de la cúpula
-  drawPixelEllipse(ctx, cx, 42, 29, 24, '#4e2e14');
-  // Base marrón cálido
-  drawPixelEllipse(ctx, cx, 42, 27, 22, '#9e6830');
-  // Cuerpo dorado principal
-  drawPixelEllipse(ctx, cx, 40, 25, 20, '#c68a46');
-  // Iluminación superior de la cúpula
-  drawPixelEllipse(ctx, cx - 2, 34, 18, 12, '#dfa35c');
-  drawPixelEllipse(ctx, cx - 3, 29, 11, 6, '#edc07d');
+      // Exterior dorado/ámbar cálido
+      ctx.fillStyle = u > 0.55 ? '#eab308' : '#ca8a04';
+      ctx.fillRect(px - halfW, py, halfW * 2, 2);
 
-  // Textura sutil de paja/tejas en la cúpula
-  ctx.fillStyle = '#8b5724';
-  for (let row = 0; row < 4; row++) {
-    const ty = 28 + row * 6;
-    for (let col = -3; col <= 3; col++) {
-      const tx = cx + col * 6 + (row % 2 === 0 ? 0 : 3);
-      if (Math.abs(tx - cx) < 22) {
-        ctx.fillRect(tx, ty, 3, 1);
+      // Brillo dorado en el borde exterior iluminado
+      ctx.fillStyle = '#fef08a';
+      if (side === -1) {
+        ctx.fillRect(px - halfW, py, 1, 1);
+      } else {
+        ctx.fillRect(px + halfW - 1, py, 1, 1);
+      }
+
+      // Interior oscuro de la oreja con franjas horizontales de madera/bambú doradas
+      if (halfW >= 3 && t >= 4 && t <= totalSteps - 5) {
+        const innerHalf = halfW - 2;
+        const isBambooStripe = t % 5 === 0 || t % 5 === 1;
+        if (isBambooStripe) {
+          ctx.fillStyle = t % 5 === 0 ? '#eab308' : '#a16207';
+        } else {
+          ctx.fillStyle = '#291a10';
+        }
+        ctx.fillRect(px - innerHalf, py, innerHalf * 2, 1);
       }
     }
+
+    // Par de hojitas verdes en el borde exterior de cada oreja
+    const leafPositions: [number, number][] = [
+      [cx + side * 26, 17],
+      [cx + side * 28, 24],
+    ];
+    for (const [lx, ly] of leafPositions) {
+      ctx.fillStyle = '#166534';
+      ctx.fillRect(lx - 2, ly, 5, 3);
+      ctx.fillStyle = '#22c55e';
+      ctx.fillRect(lx - 1, ly, 3, 2);
+      ctx.fillStyle = '#86efac';
+      ctx.fillRect(lx + (side === -1 ? -1 : 0), ly, 2, 1);
+    }
+  };
+
+  drawEeveeEar(-1);
+  drawEeveeEar(1);
+
+  // --- CÚPULA PRINCIPAL CON DEGRADADO CURVO DORADO/ÁMBAR ---
+  const domeCx = cx;
+  const domeCy = 50;
+  const domeRx = 28;
+  const domeRy = 23;
+
+  // Contorno cálido oscuro de la cúpula
+  drawPixelEllipse(ctx, domeCx, domeCy, domeRx + 1, domeRy + 1, '#5c330c');
+
+  // Sombreado curvo píxel a píxel siguiendo la forma ovalada de la cúpula
+  for (let dy = -domeRy; dy <= domeRy; dy++) {
+    for (let dx = -domeRx; dx <= domeRx; dx++) {
+      const nx = dx / domeRx;
+      const ny = dy / domeRy;
+      const r2 = nx * nx + ny * ny;
+      if (r2 > 1) continue;
+
+      // Distancia al foco de luz solar curvo (arriba-izquierda)
+      const lx = nx + 0.16;
+      const ly = ny + 0.42;
+      const lightDist = Math.sqrt(lx * lx * 0.85 + ly * ly * 1.15);
+
+      let color = '#ca8a04';
+      if (lightDist < 0.34) {
+        color = '#fef08a';
+      } else if (lightDist < 0.62) {
+        color = '#eab308';
+      } else if (lightDist < 0.96) {
+        color = '#ca8a04';
+      } else if (lightDist < 1.24) {
+        color = '#a16207';
+      } else {
+        color = '#713f12';
+      }
+
+      // Textura sutil de paja siguiendo arcos curvos (no líneas rectas horizontales)
+      const arcBand = Math.floor(Math.sqrt(nx * nx * 0.7 + (ny + 0.55) * (ny + 0.55)) * 11);
+      const angleHash = ((dx * 17 + dy * 31 + arcBand * 13) & 15);
+      if (r2 < 0.88 && dy < 12 && angleHash === 0 && lightDist >= 0.38 && lightDist < 1.18) {
+        color = lightDist < 0.78 ? '#ca8a04' : '#713f12';
+      }
+
+      ctx.fillStyle = color;
+      ctx.fillRect(domeCx + dx, domeCy + dy, 1, 1);
+    }
   }
 
-  // Mechón superior característico de Eevee
-  drawPixelEllipse(ctx, cx, 17, 7, 5, '#4e2e14');
-  drawPixelEllipse(ctx, cx, 17, 6, 4, '#c68a46');
-  drawPixelEllipse(ctx, cx - 1, 16, 4, 3, '#edc07d');
-  ctx.fillStyle = '#4e2e14';
-  ctx.fillRect(cx - 2, 11, 4, 3);
-  ctx.fillStyle = '#dfa35c';
-  ctx.fillRect(cx - 1, 12, 2, 2);
+  // --- MECHÓN SUPERIOR PUNTIAGUDO (ESTRELLA DE PAJA DORADA) ---
+  const drawTuftSpike = (
+    baseX: number,
+    baseY: number,
+    tipX: number,
+    tipY: number,
+    baseHalfW: number
+  ) => {
+    const steps = Math.max(Math.abs(tipX - baseX), Math.abs(tipY - baseY), 1);
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const x = Math.round(baseX + (tipX - baseX) * t);
+      const y = Math.round(baseY + (tipY - baseY) * t);
+      const hw = Math.max(0, Math.round(baseHalfW * (1 - t)));
+      ctx.fillStyle = '#713f12';
+      ctx.fillRect(x - hw - 1, y - 1, hw * 2 + 3, 3);
+    }
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const x = Math.round(baseX + (tipX - baseX) * t);
+      const y = Math.round(baseY + (tipY - baseY) * t);
+      const hw = Math.max(0, Math.round(baseHalfW * (1 - t)));
+      ctx.fillStyle = t > 0.55 ? '#fef08a' : t > 0.25 ? '#eab308' : '#ca8a04';
+      ctx.fillRect(x - hw, y, hw * 2 + 1, 2);
+    }
+  };
 
-  // --- DOS VENTANAS / OJOS OSCUROS CON CRUZ AMARILLA BRILLANTE ---
-  const eyes = [cx - 12, cx + 12];
-  for (const ex of eyes) {
-    // Marco marrón oscuro
-    drawPixelEllipse(ctx, ex, 43, 6, 7, '#3b210e');
-    // Interior oscuro cálido
-    drawPixelEllipse(ctx, ex, 43, 5, 6, '#1f140d');
-    // Resplandor interior cálido
-    drawPixelEllipse(ctx, ex, 43, 4, 4, '#713f12');
-    // Cruz amarilla brillante de ventana
-    ctx.fillStyle = '#facc15';
-    ctx.fillRect(ex - 4, 42, 9, 2);
-    ctx.fillRect(ex - 1, 38, 2, 10);
-    ctx.fillStyle = '#fef9c3';
-    ctx.fillRect(ex - 3, 42, 7, 1);
-    ctx.fillRect(ex, 39, 1, 8);
+  // Tres puntas en estrella en la coronilla
+  drawTuftSpike(cx - 4, 29, cx - 10, 21, 2);
+  drawTuftSpike(cx + 4, 29, cx + 10, 21, 2);
+  drawTuftSpike(cx, 28, cx, 15, 3);
+
+  // Dos mechones laterales puntiagudos bajo las orejas
+  drawTuftSpike(cx - 23, 41, cx - 32, 37, 2);
+  drawTuftSpike(cx - 24, 46, cx - 33, 45, 2);
+  drawTuftSpike(cx + 23, 41, cx + 32, 37, 2);
+  drawTuftSpike(cx + 24, 46, cx + 33, 45, 2);
+
+  // --- VENTANAS / OJOS: ÓVALOS VERTICALES ALTOS CON CRUZ DORADA NÍTIDA ---
+  const eyeOffsets = [-11, 11];
+  for (const offset of eyeOffsets) {
+    const ex = cx + offset;
+    const ey = 49;
+    // Marco fino oscuro
+    drawPixelEllipse(ctx, ex, ey, 6, 9, '#4a2508');
+    // Interior ovalado oscuro alto
+    drawPixelEllipse(ctx, ex, ey, 5, 8, '#1c1917');
+    drawPixelEllipse(ctx, ex, ey, 4, 7, '#292524');
+    // Cruz dorada/amarilla nítida
+    ctx.fillStyle = '#eab308';
+    ctx.fillRect(ex - 4, ey - 1, 9, 2);
+    ctx.fillRect(ex - 1, ey - 7, 2, 15);
+    ctx.fillStyle = '#fde047';
+    ctx.fillRect(ex - 4, ey - 1, 9, 1);
+    ctx.fillRect(ex - 1, ey - 6, 1, 13);
+    ctx.fillStyle = '#fef08a';
+    ctx.fillRect(ex - 1, ey - 1, 2, 2);
   }
 
-  // Pequeña nariz decorativa entre los ojos
-  ctx.fillStyle = '#3b210e';
-  ctx.fillRect(cx - 2, 49, 4, 2);
-  ctx.fillStyle = '#784821';
-  ctx.fillRect(cx - 1, 49, 2, 1);
+  // Pequeña nariz / hendidura encima de la puerta
+  ctx.fillStyle = '#4a2508';
+  ctx.fillRect(cx - 2, 56, 4, 2);
+  ctx.fillRect(cx - 1, 58, 2, 1);
+  ctx.fillStyle = '#713f12';
+  ctx.fillRect(cx - 1, 56, 2, 1);
 
-  // --- COLLAR CREMA DE TRONCOS / PIEDRAS RODEANDO LA BASE ---
+  // --- COLLAR CREMA EN HERRADURA ALREDEDOR DE LA BASE ---
+  // Pétalos/mechones ovalados suaves bien juntos abrazando ambos lados de la puerta
   const collarPuffs: [number, number, number, number][] = [
-    [13, 55, 8, 7],
-    [20, 60, 9, 7],
-    [29, 63, 9, 7],
-    [49, 63, 9, 7],
-    [58, 60, 9, 7],
-    [65, 55, 8, 7],
+    [13, 60, 7, 6],
+    [17, 66, 8, 6],
+    [23, 70, 8, 6],
+    [30, 72, 7, 6],
+    [52, 72, 7, 6],
+    [59, 70, 8, 6],
+    [65, 66, 8, 6],
+    [69, 60, 7, 6],
   ];
+
+  // Contorno cálido arena de toda la herradura
   for (const [px, py, rx, ry] of collarPuffs) {
-    drawPixelEllipse(ctx, px, py, rx + 1, ry + 1, '#5e4020');
-    drawPixelEllipse(ctx, px, py, rx, ry, '#dec79b');
-    drawPixelEllipse(ctx, px - 1, py - 2, Math.max(3, rx - 3), Math.max(2, ry - 3), '#f6ead0');
-    // Anillo sutil de tronco/piedra
-    ctx.fillStyle = '#b49464';
-    ctx.fillRect(px - 2, py + 1, 4, 1);
+    drawPixelEllipse(ctx, px, py, rx + 1, ry + 1, '#9c8f62');
+  }
+  // Base sombreada crema/arena
+  for (const [px, py, rx, ry] of collarPuffs) {
+    drawPixelEllipse(ctx, px, py, rx, ry, '#d6cba0');
+  }
+  // Cuerpo crema cálido y brillo superior suave
+  for (const [px, py, rx, ry] of collarPuffs) {
+    drawPixelEllipse(ctx, px, py - 1, Math.max(3, rx - 1), Math.max(3, ry - 1), '#f3ebc2');
+    drawPixelEllipse(ctx, px - 1, py - 3, Math.max(2, rx - 3), Math.max(2, ry - 3), '#fef9c3');
   }
 
-  // --- PUERTA / BOCA OSCURA EN EL CENTRO INFERIOR ---
-  // Arco exterior de madera
-  drawPixelEllipse(ctx, cx, 59, 9, 9, '#4e2e14');
-  ctx.fillRect(cx - 9, 59, 18, 9);
-  // Interior oscuro de la entrada
-  drawPixelEllipse(ctx, cx, 60, 7, 7, '#1d120a');
-  ctx.fillRect(cx - 7, 60, 14, 8);
-  // Luz cálida suave en el fondo de la puerta
-  ctx.fillStyle = '#3b2313';
-  ctx.fillRect(cx - 5, 62, 10, 5);
-  // Umbral de madera/piedra
-  ctx.fillStyle = '#9c7848';
-  ctx.fillRect(cx - 8, 67, 16, 2);
-  ctx.fillStyle = '#d6b47e';
-  ctx.fillRect(cx - 7, 67, 14, 1);
+  // --- PUERTA EN ARCO OSCURO CON UMBRAL DE MADERA MARRÓN CÁLIDO ---
+  // Marco fino de arco
+  drawPixelEllipse(ctx, cx, 67, 9, 9, '#5c330c');
+  ctx.fillRect(cx - 9, 67, 18, 10);
+  // Interior oscuro profundo
+  drawPixelEllipse(ctx, cx, 68, 8, 8, '#1c1917');
+  ctx.fillRect(cx - 8, 68, 16, 9);
+  drawPixelEllipse(ctx, cx, 68, 6, 6, '#292524');
+  // Pequeño piso/umbral de madera marrón cálido adentro
+  ctx.fillStyle = '#78350f';
+  ctx.fillRect(cx - 8, 73, 16, 4);
+  ctx.fillStyle = '#a16207';
+  ctx.fillRect(cx - 7, 74, 14, 3);
+  ctx.fillStyle = '#ca8a04';
+  ctx.fillRect(cx - 6, 74, 12, 1);
+  // Vetas sutiles de tablas de madera en el umbral
+  ctx.fillStyle = '#713f12';
+  ctx.fillRect(cx - 3, 74, 1, 3);
+  ctx.fillRect(cx + 2, 74, 1, 3);
 
-  // --- HOJITAS DECORATIVAS EN EL TECHO Y COLLAR ---
-  const leaves: [number, number][] = [
-    [16, 35],
-    [60, 35],
-    [24, 54],
-    [52, 54],
-    [39, 23],
+  // --- PEQUEÑOS BROTES/HOJITAS VERDES ENTRE LOS MECHONES DEL COLLAR ---
+  const collarSprouts: [number, number][] = [
+    [15, 62],
+    [22, 66],
+    [30, 67],
+    [52, 67],
+    [60, 66],
+    [67, 62],
   ];
-  for (const [lx, ly] of leaves) {
-    ctx.fillStyle = '#166534';
-    ctx.fillRect(lx - 2, ly, 5, 2);
+  for (const [sx, sy] of collarSprouts) {
+    ctx.fillStyle = '#15803d';
+    ctx.fillRect(sx - 2, sy, 4, 2);
     ctx.fillStyle = '#4ade80';
-    ctx.fillRect(lx - 1, ly - 1, 3, 2);
+    ctx.fillRect(sx - 1, sy - 1, 3, 2);
+    ctx.fillStyle = '#bbf7d0';
+    ctx.fillRect(sx, sy - 1, 1, 1);
+  }
+
+  // --- PAR DE FLORECITAS BLANCAS EN LA BASE IZQUIERDA JUNTO A LA PUERTA ---
+  const doorFlowers: [number, number][] = [
+    [26, 75],
+    [31, 76],
+  ];
+  for (const [fx, fy] of doorFlowers) {
+    ctx.fillStyle = '#15803d';
+    ctx.fillRect(fx, fy + 1, 1, 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(fx - 1, fy, 3, 1);
+    ctx.fillRect(fx, fy - 1, 1, 3);
+    ctx.fillStyle = '#fde047';
+    ctx.fillRect(fx, fy, 1, 1);
   }
 
   return c;
 }
 
-/** Banderín dorado con asta de madera (a la izquierda de la Casa de Eevee). */
+/** Banderín triangular amarillo/dorado con asta clara y alta (estilo PMD). */
 function renderGoldenBannerSprite(): HTMLCanvasElement {
   const c = document.createElement('canvas');
-  c.width = 24;
-  c.height = 34;
+  c.width = 28;
+  c.height = 40;
   const ctx = c.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
 
   // Sombra base
-  drawPixelEllipse(ctx, 10, 31, 6, 2, 'rgba(20, 48, 18, 0.34)');
+  drawPixelEllipse(ctx, 9, 37, 6, 2, 'rgba(52, 84, 30, 0.30)');
 
-  // Asta de madera
-  ctx.fillStyle = '#4a2c18';
-  ctx.fillRect(8, 5, 4, 26);
-  ctx.fillStyle = '#8b5734';
-  ctx.fillRect(9, 6, 2, 24);
+  // Asta clara y alta
+  ctx.fillStyle = '#7c5832';
+  ctx.fillRect(7, 5, 4, 32);
+  ctx.fillStyle = '#d6b683';
+  ctx.fillRect(8, 6, 2, 30);
+  ctx.fillStyle = '#f3e0b8';
+  ctx.fillRect(8, 6, 1, 29);
+
   // Remate superior dorado
-  ctx.fillStyle = '#854d0e';
-  ctx.fillRect(7, 2, 6, 4);
-  ctx.fillStyle = '#facc15';
-  ctx.fillRect(8, 3, 4, 2);
-  ctx.fillStyle = '#fef9c3';
-  ctx.fillRect(9, 3, 1, 1);
-
-  // Banderín dorado ondeando a la derecha
-  ctx.fillStyle = '#854d0e';
-  ctx.fillRect(11, 7, 11, 10);
+  ctx.fillStyle = '#713f12';
+  ctx.fillRect(6, 2, 6, 4);
   ctx.fillStyle = '#eab308';
-  ctx.fillRect(12, 8, 9, 8);
-  ctx.fillStyle = '#fde047';
-  ctx.fillRect(12, 8, 7, 4);
-  // Muesca triangular en la punta del banderín
-  ctx.clearRect(20, 10, 2, 4);
-  // Emblema pequeño (huellita/estrella)
-  ctx.fillStyle = '#92400e';
-  ctx.fillRect(14, 10, 3, 3);
-  ctx.fillStyle = '#fef9c3';
-  ctx.fillRect(15, 11, 1, 1);
+  ctx.fillRect(7, 3, 4, 2);
+  ctx.fillStyle = '#fef08a';
+  ctx.fillRect(7, 3, 2, 1);
+
+  // Banderín triangular amarillo/dorado apuntando a la derecha
+  const flagTop = 7;
+  const flagHeight = 11; // 11 px de altura en el asta -> punta en el centro
+  const flagLen = 15;
+  const midRow = Math.floor(flagHeight / 2);
+
+  for (let row = 0; row < flagHeight; row++) {
+    const distFromMid = Math.abs(row - midRow);
+    const span = Math.max(1, Math.round(flagLen * (1 - distFromMid / (midRow + 0.8))));
+    const y = flagTop + row;
+
+    // Contorno cálido dorado oscuro
+    ctx.fillStyle = '#854d0e';
+    ctx.fillRect(10, y, span + 1, 1);
+
+    // Relleno triangular amarillo/dorado con luz superior
+    if (row > 0 && row < flagHeight - 1 && span > 2) {
+      let col = '#eab308';
+      if (row <= 3) col = '#fde047';
+      else if (row >= flagHeight - 3) col = '#ca8a04';
+      ctx.fillStyle = col;
+      ctx.fillRect(11, y, span - 1, 1);
+    }
+  }
+  // Brillo cálido cerca del asta
+  ctx.fillStyle = '#fef08a';
+  ctx.fillRect(11, flagTop + 2, 5, 2);
 
   return c;
 }
 
-/** Buzón dorado con cola esponjosa de Eevee junto al caminito. */
+/** Buzón vertical amarillo dorado con ranura oscura y cola peluda de Eevee hacia arriba detrás. */
 function renderEeveeMailboxSprite(): HTMLCanvasElement {
   const c = document.createElement('canvas');
-  c.width = 22;
-  c.height = 28;
+  c.width = 24;
+  c.height = 32;
   const ctx = c.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
 
   // Sombra
-  drawPixelEllipse(ctx, 11, 25, 6, 2, 'rgba(20, 48, 18, 0.34)');
+  drawPixelEllipse(ctx, 12, 29, 6, 2, 'rgba(52, 84, 30, 0.30)');
 
-  // Poste
-  ctx.fillStyle = '#4a2c18';
-  ctx.fillRect(9, 14, 4, 11);
-  ctx.fillStyle = '#8b5734';
-  ctx.fillRect(10, 14, 2, 10);
+  // --- COLA PELUDA DE EEVEE SOBRESALIENDO HACIA ARRIBA DETRÁS DEL BUZÓN ---
+  // Base marrón dorado de la cola
+  drawPixelEllipse(ctx, 12, 11, 5, 5, '#5c330c');
+  drawPixelEllipse(ctx, 12, 11, 4, 4, '#a16207');
+  drawPixelEllipse(ctx, 11, 10, 3, 3, '#ca8a04');
 
-  // Cola de Eevee sobresaliendo detrás a la izquierda
-  drawPixelEllipse(ctx, 5, 11, 4, 5, '#4e2e14');
-  drawPixelEllipse(ctx, 5, 11, 3, 4, '#b87b3b');
-  drawPixelEllipse(ctx, 4, 8, 2, 2, '#f6ead0');
+  // Punta crema esponjosa elevándose hacia arriba
+  drawPixelEllipse(ctx, 12, 6, 4, 4, '#713f12');
+  drawPixelEllipse(ctx, 12, 6, 3, 3, '#f3ebc2');
+  // Piquito superior peludo de la cola
+  ctx.fillStyle = '#713f12';
+  ctx.fillRect(10, 1, 4, 3);
+  ctx.fillStyle = '#fef9c3';
+  ctx.fillRect(11, 2, 2, 3);
+  ctx.fillStyle = '#d6cba0';
+  ctx.fillRect(13, 6, 2, 2);
+  ctx.fillRect(9, 7, 2, 2);
 
-  // Caja dorada del buzón
-  ctx.fillStyle = '#78350f';
-  ctx.fillRect(6, 5, 12, 10);
+  // --- POSTE DE MADERA ---
+  ctx.fillStyle = '#5c330c';
+  ctx.fillRect(10, 21, 4, 8);
+  ctx.fillStyle = '#a16207';
+  ctx.fillRect(11, 21, 2, 7);
+
+  // --- CUERPO VERTICAL/FRONTAL AMARILLO DORADO DEL BUZÓN ---
+  // Contorno redondeado arriba
+  ctx.fillStyle = '#713f12';
+  ctx.fillRect(7, 11, 10, 12);
+  ctx.fillRect(8, 10, 8, 13);
+
+  // Frente amarillo dorado con degradado cálido
+  ctx.fillStyle = '#ca8a04';
+  ctx.fillRect(8, 12, 8, 10);
   ctx.fillStyle = '#eab308';
-  ctx.fillRect(7, 6, 10, 8);
+  ctx.fillRect(8, 11, 7, 10);
   ctx.fillStyle = '#fde047';
-  ctx.fillRect(7, 6, 10, 3);
-  // Ranura de cartas
-  ctx.fillStyle = '#451a03';
-  ctx.fillRect(10, 10, 6, 2);
-  // Banderita roja lateral
-  ctx.fillStyle = '#dc2626';
-  ctx.fillRect(17, 7, 2, 5);
-  ctx.fillStyle = '#fca5a5';
-  ctx.fillRect(17, 7, 1, 2);
+  ctx.fillRect(8, 11, 6, 4);
+  ctx.fillStyle = '#fef08a';
+  ctx.fillRect(9, 11, 4, 2);
+
+  // Ranura oscura horizontal para cartas
+  ctx.fillStyle = '#1c1917';
+  ctx.fillRect(9, 15, 6, 2);
+  // Borde inferior iluminado bajo la ranura
+  ctx.fillStyle = '#fef08a';
+  ctx.fillRect(9, 17, 6, 1);
 
   return c;
 }
