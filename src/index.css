@@ -881,6 +881,38 @@ body {
   border-bottom-color: var(--border-black);
 }
 
+.plain-canvas-frame {
+  background: #4e9a45;
+}
+
+.plain-dialog-bubble {
+  pointer-events: auto;
+  z-index: 12;
+  min-width: 196px;
+  max-width: min(290px, 88vw);
+  padding: 8px 10px;
+  text-align: left;
+}
+
+.plain-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+  padding-bottom: 4px;
+  border-bottom: 2px solid var(--border-black);
+  font-size: 0.8rem;
+  font-weight: 900;
+}
+
+.plain-dialog-text {
+  margin: 0;
+  font-size: 0.83rem;
+  font-weight: 700;
+  line-height: 1.28;
+}
+
 .zorua-interact-hint {
   position: absolute;
   left: 50%;
@@ -3663,6 +3695,10 @@ body {
 [data-theme="dark"] .zorua-speech-bubble.is-below::after {
   border-top-color: transparent;
   border-bottom-color: #475569;
+}
+
+[data-theme="dark"] .plain-dialog-head {
+  border-bottom-color: #334155;
 }
 
 [data-theme="dark"] .zorua-interact-hint {

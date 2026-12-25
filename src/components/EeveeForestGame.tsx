@@ -6,6 +6,7 @@ import {
   type SpriteFrame,
 } from './eevee/eeveeSprites';
 import { resolveZoruaSprite } from './eevee/zoruaSprites';
+import { EeveePlainZone } from './EeveePlainZone';
 import { EeveeRunnerGame } from './EeveeRunnerGame';
 import { ForestMusicControl } from './ForestMusicControl';
 import { LilypadGame } from './LilypadGame';
@@ -35,7 +36,7 @@ type HideStatus =
   | { hidden: false; label: string; detail: string };
 
 type ZoruaMode = 'roaming' | 'menu' | 'talking' | 'hiding';
-type ForestView = 'forest' | 'runner' | 'lagoon' | 'lilypad';
+type ForestView = 'forest' | 'runner' | 'lagoon' | 'lilypad' | 'plain';
 
 interface ZoruaOverlayPos {
   leftPct: number;
@@ -550,6 +551,37 @@ export function EeveeForestGame({ onBack, onEarnPesos }: EeveeForestGameProps) {
     setActiveView('forest');
   }
 
+  function handleEnterPlain() {
+    const zorua = zoruaStateRef.current;
+    if (zorua.mode === 'menu') {
+      zorua.mode = 'roaming';
+      zorua.pauseTimer = randomZoruaPause();
+    }
+    keysRef.current.clear();
+    virtualDirRef.current = { dx: 0, dy: 0 };
+    targetRef.current = null;
+    crouchToggleRef.current = false;
+
+    setIsCrouchingUi(false);
+    setNearHintText(null);
+    setZoruaMenuPos(null);
+    setZoruaDialog(null);
+    setActiveView('plain');
+  }
+
+  function handleReturnFromPlain() {
+    keysRef.current.clear();
+    virtualDirRef.current = { dx: 0, dy: 0 };
+    targetRef.current = null;
+    crouchToggleRef.current = false;
+
+    // Reaparece un poco más abajo del borde norte mirando hacia abajo para evitar rebote
+    eeveePosRef.current = { x: 180, y: 38 };
+    eeveeInitialDirRef.current = 'down';
+    setIsCrouchingUi(false);
+    setActiveView('forest');
+  }
+
   useEffect(() => {
     if (activeView !== 'forest') return;
     const canvas = canvasRef.current;
@@ -558,6 +590,7 @@ export function EeveeForestGame({ onBack, onEarnPesos }: EeveeForestGameProps) {
     if (!ctx) return;
 
     let exitedToLagoon = false;
+    let exitedToPlain = false;
 
     const groundCanvas = createGroundCanvas();
     const propSprites = createPropSprites();
@@ -737,6 +770,19 @@ export function EeveeForestGame({ onBack, onEarnPesos }: EeveeForestGameProps) {
           handleEnterLagoon();
           return;
         }
+
+        // Transición automática hacia la Llanura de Eevee al caminar hacia arriba por el sendero norte
+        if (
+          !exitedToPlain &&
+          state.y <= 24.5 &&
+          state.x >= 148 &&
+          state.x <= 210 &&
+          ny < -0.2
+        ) {
+          exitedToPlain = true;
+          handleEnterPlain();
+          return;
+        }
       } else {
         state.isMoving = false;
       }
@@ -884,6 +930,15 @@ export function EeveeForestGame({ onBack, onEarnPesos }: EeveeForestGameProps) {
       ctx.fillStyle = '#9bd5f7';
       ctx.fillRect(FOREST_POND.cx - 10 + shimmerShift * 2, FOREST_POND.cy - 4, 6, 1);
       ctx.fillRect(FOREST_POND.cx + 4 - shimmerShift * 2, FOREST_POND.cy + 3, 5, 1);
+
+      // Señal sutil en el sendero norte indicando el camino a la Llanura de Eevee
+      const northBounce = Math.floor(state.animTime * 2.5) % 2;
+      ctx.fillStyle = 'rgba(17, 24, 39, 0.55)';
+      ctx.fillRect(156, 3, 48, 11);
+      ctx.fillStyle = '#fef08a';
+      ctx.font = 'bold 7px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('▲ Llanura', 180, 11 - northBounce);
 
       // Señal sutil en el sendero sur indicando el camino a la Laguna de Mudkip
       const southBounce = Math.floor(state.animTime * 2.5) % 2;
@@ -1068,7 +1123,9 @@ export function EeveeForestGame({ onBack, onEarnPesos }: EeveeForestGameProps) {
                   ? 'Laguna de Mudkip'
                   : activeView === 'lilypad'
                     ? 'Salto en nenúfares (4×4)'
-                    : 'Claro de Eevee'}
+                    : activeView === 'plain'
+                      ? 'Llanura de Eevee'
+                      : 'Claro de Eevee'}
             </h2>
             <p className="eevee-forest-sub">
               {activeView === 'runner'
@@ -1077,7 +1134,9 @@ export function EeveeForestGame({ onBack, onEarnPesos }: EeveeForestGameProps) {
                   ? 'Cruza las piedras y nenúfares para hablar con Mudkip o jugar al minijuego 4×4'
                   : activeView === 'lilypad'
                     ? 'Salta hasta 2 nenúfares para recoger monedas y evitar bombas y agua'
-                    : 'Pasea entre flores y rosales, escóndete y juega al escondite con Zorua'}
+                    : activeView === 'plain'
+                      ? 'Explora la pradera junto a la Casa de Eevee y saluda a las 8 Eeveelutions'
+                      : 'Pasea entre flores y rosales, escóndete y juega al escondite con Zorua'}
             </p>
           </div>
         </div>
@@ -1090,6 +1149,16 @@ export function EeveeForestGame({ onBack, onEarnPesos }: EeveeForestGameProps) {
               onClick={handleReturnFromLagoon}
             >
               ↑ Volver al bosque
+            </button>
+          )}
+
+          {activeView === 'plain' && (
+            <button
+              type="button"
+              className="retro-btn btn-secondary"
+              onClick={handleReturnFromPlain}
+            >
+              ↓ Volver al bosque
             </button>
           )}
 
@@ -1142,6 +1211,8 @@ export function EeveeForestGame({ onBack, onEarnPesos }: EeveeForestGameProps) {
           onBackToLagoon={() => setActiveView('lagoon')}
           onEarnPesos={onEarnPesos}
         />
+      ) : activeView === 'plain' ? (
+        <EeveePlainZone onReturnToForest={handleReturnFromPlain} />
       ) : (
         <>
           <div className="eevee-canvas-stage">

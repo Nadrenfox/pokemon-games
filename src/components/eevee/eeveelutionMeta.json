@@ -1,0 +1,114 @@
+{
+  "vaporeon": {
+    "dexId": 134,
+    "name": "Vaporeon",
+    "idle": {
+      "frameW": 40,
+      "frameH": 56,
+      "frames": 2
+    },
+    "walk": {
+      "frameW": 32,
+      "frameH": 48,
+      "frames": 4
+    }
+  },
+  "jolteon": {
+    "dexId": 135,
+    "name": "Jolteon",
+    "idle": {
+      "frameW": 32,
+      "frameH": 40,
+      "frames": 2
+    },
+    "walk": {
+      "frameW": 32,
+      "frameH": 40,
+      "frames": 4
+    }
+  },
+  "flareon": {
+    "dexId": 136,
+    "name": "Flareon",
+    "idle": {
+      "frameW": 32,
+      "frameH": 40,
+      "frames": 4
+    },
+    "walk": {
+      "frameW": 32,
+      "frameH": 40,
+      "frames": 4
+    }
+  },
+  "espeon": {
+    "dexId": 196,
+    "name": "Espeon",
+    "idle": {
+      "frameW": 32,
+      "frameH": 48,
+      "frames": 4
+    },
+    "walk": {
+      "frameW": 32,
+      "frameH": 48,
+      "frames": 4
+    }
+  },
+  "umbreon": {
+    "dexId": 197,
+    "name": "Umbreon",
+    "idle": {
+      "frameW": 24,
+      "frameH": 48,
+      "frames": 14
+    },
+    "walk": {
+      "frameW": 32,
+      "frameH": 40,
+      "frames": 4
+    }
+  },
+  "leafeon": {
+    "dexId": 470,
+    "name": "Leafeon",
+    "idle": {
+      "frameW": 32,
+      "frameH": 48,
+      "frames": 6
+    },
+    "walk": {
+      "frameW": 32,
+      "frameH": 48,
+      "frames": 4
+    }
+  },
+  "glaceon": {
+    "dexId": 471,
+    "name": "Glaceon",
+    "idle": {
+      "frameW": 32,
+      "frameH": 40,
+      "frames": 6
+    },
+    "walk": {
+      "frameW": 32,
+      "frameH": 40,
+      "frames": 4
+    }
+  },
+  "sylveon": {
+    "dexId": 700,
+    "name": "Sylveon",
+    "idle": {
+      "frameW": 32,
+      "frameH": 48,
+      "frames": 8
+    },
+    "walk": {
+      "frameW": 32,
+      "frameH": 48,
+      "frames": 4
+    }
+  }
+}
