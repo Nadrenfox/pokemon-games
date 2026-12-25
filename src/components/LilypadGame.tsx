@@ -25,6 +25,7 @@ interface PadCell {
   maxTimer: number;
   hasCoin: boolean;
   hasBomb: boolean;
+  bombWarningTimer: number;
   bombTimer: number;
   respawnPop: number;
 }
@@ -63,7 +64,8 @@ const PAD_RX = 20;
 const PAD_RY = 14;
 const JUMP_DURATION = 0.17;
 const MIN_INTACT_PADS = 7;
-const REWARD_MULTIPLIER = 5;
+const REWARD_MULTIPLIER = 3;
+const BOMB_WARNING_DURATION = 1.4;
 
 function getCellCenter(row: number, col: number): { x: number; y: number } {
   return {
@@ -217,6 +219,30 @@ function drawCoin(ctx: CanvasRenderingContext2D, cx: number, cy: number, animTim
   ctx.fillRect(cx, y - 3, 2, 1);
   ctx.fillRect(cx + 1, y - 2, 1, 2);
   ctx.fillRect(cx, y - 1, 2, 1);
+}
+
+/** Dibuja una señal de aviso parpadeante antes de que aparezca la bomba en la hoja. */
+function drawBombWarning(ctx: CanvasRenderingContext2D, cx: number, cy: number, animTime: number) {
+  const pulse = Math.floor(animTime * 10) % 2;
+  const bob = Math.round(Math.sin(animTime * 12) * 1.2);
+  // Anillo rojo/amarillo parpadeante sobre la hoja
+  drawPixelEllipse(
+    ctx,
+    cx,
+    cy,
+    PAD_RX - 3,
+    PAD_RY - 3,
+    pulse === 0 ? 'rgba(239, 68, 68, 0.55)' : 'rgba(253, 224, 71, 0.55)'
+  );
+  // Signo "!" flotante en el centro
+  const y = cy - 9 + bob;
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(cx - 4, y - 5, 8, 12);
+  ctx.fillStyle = pulse === 0 ? '#ef4444' : '#facc15';
+  ctx.fillRect(cx - 3, y - 4, 6, 10);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(cx - 1, y - 3, 2, 5);
+  ctx.fillRect(cx - 1, y + 3, 2, 2);
 }
 
 function drawBomb(ctx: CanvasRenderingContext2D, cx: number, cy: number, animTime: number) {
@@ -434,6 +460,7 @@ export function LilypadGame({ onBackToLagoon, onEarnPesos }: LilypadGameProps) {
         p.status === 'intact' &&
         !p.hasCoin &&
         !p.hasBomb &&
+        p.bombWarningTimer <= 0 &&
         !(p.row === g.eeveeRow && p.col === g.eeveeCol)
     );
 
@@ -458,6 +485,7 @@ export function LilypadGame({ onBackToLagoon, onEarnPesos }: LilypadGameProps) {
             maxTimer: 1,
             hasCoin: false,
             hasBomb: false,
+            bombWarningTimer: 0,
             bombTimer: 0,
             respawnPop: 0,
           });
@@ -479,7 +507,7 @@ export function LilypadGame({ onBackToLagoon, onEarnPesos }: LilypadGameProps) {
       g.jumpProgress = 0;
       g.coins = 0;
       g.wobbleSpawnTimer = 1.1;
-      g.bombSpawnTimer = 2.0;
+      g.bombSpawnTimer = 3.2;
       g.particles = [];
       g.floats = [];
       g.cheerTimer = 0;
@@ -673,6 +701,7 @@ export function LilypadGame({ onBackToLagoon, onEarnPesos }: LilypadGameProps) {
               pad.maxTimer = pad.timer;
               pad.hasCoin = false;
               pad.hasBomb = false;
+              pad.bombWarningTimer = 0;
 
               const c = getCellCenter(pad.row, pad.col);
               spawnBurst(c.x, c.y, ['#7dd3fc', '#bae6fd', '#38bdf8'], 8, 22);
@@ -688,6 +717,24 @@ export function LilypadGame({ onBackToLagoon, onEarnPesos }: LilypadGameProps) {
               pad.status = 'intact';
               pad.timer = 0;
               pad.respawnPop = 1;
+            }
+          }
+
+          if (pad.bombWarningTimer > 0) {
+            pad.bombWarningTimer -= dt;
+            if (pad.bombWarningTimer <= 0) {
+              pad.bombWarningTimer = 0;
+              if (
+                pad.status === 'intact' &&
+                !pad.hasCoin &&
+                !(pad.row === g.eeveeRow && pad.col === g.eeveeCol) &&
+                !(g.jumping && pad.row === g.jumpToR && pad.col === g.jumpToC)
+              ) {
+                pad.hasBomb = true;
+                pad.bombTimer = 5.0 + Math.random() * 2.5;
+                const c = getCellCenter(pad.row, pad.col);
+                spawnBurst(c.x, c.y - 4, ['#fde047', '#f97316', '#ef4444'], 6, 22);
+              }
             }
           }
 
@@ -719,27 +766,27 @@ export function LilypadGame({ onBackToLagoon, onEarnPesos }: LilypadGameProps) {
           g.wobbleSpawnTimer = Math.max(0.5, 0.95 - g.coins * 0.02);
         }
 
-        // Aparecer bombas periódicamente sobre hojas sanas disponibles
+        // Aparecer aviso previo de bombas periódicamente sobre hojas sanas disponibles
         g.bombSpawnTimer -= dt;
         if (g.bombSpawnTimer <= 0 && g.phase === 'playing') {
           const maxBombs = g.coins >= 10 ? 3 : g.coins >= 3 ? 2 : 1;
-          const activeBombs = g.pads.filter((p) => p.hasBomb).length;
+          const activeBombs = g.pads.filter((p) => p.hasBomb || p.bombWarningTimer > 0).length;
           if (activeBombs < maxBombs) {
             const safeCandidates = g.pads.filter(
               (p) =>
                 p.status === 'intact' &&
                 !p.hasBomb &&
+                p.bombWarningTimer <= 0 &&
                 !p.hasCoin &&
                 !(p.row === g.eeveeRow && p.col === g.eeveeCol) &&
                 !(g.jumping && p.row === g.jumpToR && p.col === g.jumpToC)
             );
             if (safeCandidates.length > 0) {
               const chosen = safeCandidates[Math.floor(Math.random() * safeCandidates.length)];
-              chosen.hasBomb = true;
-              chosen.bombTimer = 5.5 + Math.random() * 2.5;
+              chosen.bombWarningTimer = BOMB_WARNING_DURATION;
             }
           }
-          g.bombSpawnTimer = Math.max(1.6, 2.7 - g.coins * 0.05);
+          g.bombSpawnTimer = Math.max(2.4, 3.8 - g.coins * 0.05);
         }
       }
 
@@ -861,11 +908,13 @@ export function LilypadGame({ onBackToLagoon, onEarnPesos }: LilypadGameProps) {
         ctx.fillStyle = '#2782bf';
         ctx.fillRect(cx + rx - 5, cy - 1, 6, 3);
 
-        // Moneda o bomba sobre la hoja
+        // Moneda, aviso de bomba o bomba activa sobre la hoja
         if (pad.hasCoin) {
           drawCoin(ctx, cx, cy, g.animTime);
         } else if (pad.hasBomb) {
           drawBomb(ctx, cx, cy, g.animTime);
+        } else if (pad.bombWarningTimer > 0) {
+          drawBombWarning(ctx, cx, cy, g.animTime);
         }
       }
 
