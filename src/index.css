@@ -3828,3 +3828,40 @@ body {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Botón retro de transformación Gigamax en el Claro de Eevee */
+.btn-gmax {
+  background: linear-gradient(135deg, #db2777 0%, #dc2626 100%);
+  color: #ffffff;
+  border-color: var(--border-black);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+}
+
+.btn-gmax:hover:not(:disabled) {
+  background: linear-gradient(135deg, #ec4899 0%, #ef4444 100%);
+}
+
+.btn-gmax.is-active {
+  background: linear-gradient(135deg, #831843 0%, #be185d 55%, #ec4899 100%);
+  color: #fef08a;
+  box-shadow: 0 0 0 2px #f9a8d4, 2px 2px 0 var(--border-black);
+}
+
+[data-theme="dark"] .btn-gmax {
+  background: linear-gradient(135deg, #db2777 0%, #dc2626 100%);
+  color: #ffffff;
+  border-color: #f472b6;
+  box-shadow: 2px 2px 0 #020617;
+}
+
+[data-theme="dark"] .btn-gmax:hover:not(:disabled) {
+  background: linear-gradient(135deg, #ec4899 0%, #ef4444 100%);
+  box-shadow: 3px 3px 0 #020617;
+}
+
+[data-theme="dark"] .btn-gmax.is-active {
+  background: linear-gradient(135deg, #831843 0%, #be185d 55%, #ec4899 100%);
+  color: #fef08a;
+  border-color: #f9a8d4;
+  box-shadow: 0 0 10px rgba(236, 72, 153, 0.5), 2px 2px 0 #020617;
+}

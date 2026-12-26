@@ -1,0 +1,14 @@
+{
+  "dexId": 133,
+  "gmaxPokeApiId": 10205,
+  "pmdSubfolder": "0133/0001",
+  "portraits": [
+    "/eevee-gmax/portrait/Normal.png"
+  ],
+  "sprites": [],
+  "fallbackAssets": [
+    "/eevee-gmax/eevee-gmax-sprite.png",
+    "/eevee-gmax/eevee-gmax-sprite-shiny.png",
+    "/eevee-gmax/eevee-gmax-artwork.png"
+  ]
+}

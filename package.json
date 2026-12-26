@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "fetch-pokemon": "node scripts/fetch-pokemon.mjs",
     "fetch-gacha-forms": "node scripts/fetch-gacha-forms.mjs",
-    "fetch-eeveelutions": "node scripts/fetch-eeveelutions.mjs"
+    "fetch-eeveelutions": "node scripts/fetch-eeveelutions.mjs",
+    "fetch-eevee-gmax": "node scripts/fetch-eevee-gmax.mjs"
   },
   "dependencies": {
     "react": "^19.0.0",

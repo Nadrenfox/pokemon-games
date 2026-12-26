@@ -70,6 +70,9 @@ const WORLD_RENDER_SCALE = 3; // 360x220 -> 1080x660 (píxeles enteros nítidos)
 const CHARACTER_PIXEL_SCALE = 4; // drawScale = 4/3 respecto al mundo, 4x4 px exactos por píxel de sprite
 
 const TELEPORT_COLORS = ['#7c3aed', '#a855f7', '#4c1d95', '#1e1b4b', '#e9d5ff'];
+const GMAX_BURST_COLORS = ['#ec4899', '#ef4444', '#f9a8d4', '#ffffff'];
+const GMAX_DUST_COLORS = ['#e7e5e4', '#d6cfc0', '#f5f5f4'];
+const GMAX_TRANSFORM_DURATION = 0.55; // segundos de la animación de transformación Gigamax
 
 const FIREFLIES = [
   { baseX: 74, baseY: 72, phase: 0.4, speed: 1.1 },
@@ -164,6 +167,110 @@ function randomZoruaPause(): number {
   return 1.5 + Math.random() * 2.5;
 }
 
+const EEVEE_GMAX_CRY_URL = '/eevee-gmax/eevee-gmax-cry.ogg';
+
+/** Reproduce el cry oficial de Eevee Gigamax (con fallback sintetizado) al entrar o salir de Gigamax. */
+function playGigamaxTone(
+  audioCtxRef: React.MutableRefObject<AudioContext | null>,
+  toGigamax: boolean
+) {
+  if (typeof window === 'undefined') return;
+
+  if (toGigamax) {
+    try {
+      const cry = new Audio(EEVEE_GMAX_CRY_URL);
+      cry.volume = 0.75;
+      if (cry.canPlayType('audio/ogg')) {
+        let fellBack = false;
+        const fallback = () => {
+          if (fellBack) return;
+          fellBack = true;
+          playGigamaxSynthFallback(audioCtxRef, true);
+        };
+        cry.addEventListener('error', fallback, { once: true });
+        cry.play().catch(fallback);
+        return;
+      }
+    } catch {
+      // Continuar al fallback sintetizado
+    }
+  }
+
+  playGigamaxSynthFallback(audioCtxRef, toGigamax);
+}
+
+/** Fallback sintetizado corto con Web Audio API al entrar o salir de Gigamax. */
+function playGigamaxSynthFallback(
+  audioCtxRef: React.MutableRefObject<AudioContext | null>,
+  toGigamax: boolean
+) {
+  if (typeof window === 'undefined') return;
+  const AudioCtx =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AudioCtx) return;
+
+  try {
+    if (!audioCtxRef.current) {
+      audioCtxRef.current = new AudioCtx();
+    }
+    const audioCtx = audioCtxRef.current;
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+
+    const now = audioCtx.currentTime;
+    if (toGigamax) {
+      // Rugido grave energético + destello ascendente Dinamax
+      const bassOsc = audioCtx.createOscillator();
+      const bassGain = audioCtx.createGain();
+      bassOsc.type = 'sawtooth';
+      bassOsc.frequency.setValueAtTime(115, now);
+      bassOsc.frequency.exponentialRampToValueAtTime(52, now + 0.42);
+      bassGain.gain.setValueAtTime(0.08, now);
+      bassGain.gain.exponentialRampToValueAtTime(0.001, now + 0.46);
+      bassOsc.connect(bassGain);
+      bassGain.connect(audioCtx.destination);
+      bassOsc.start(now);
+      bassOsc.stop(now + 0.46);
+
+      const shimmerOsc = audioCtx.createOscillator();
+      const shimmerGain = audioCtx.createGain();
+      shimmerOsc.type = 'triangle';
+      shimmerOsc.frequency.setValueAtTime(220, now);
+      shimmerOsc.frequency.exponentialRampToValueAtTime(660, now + 0.36);
+      shimmerGain.gain.setValueAtTime(0.055, now);
+      shimmerGain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+      shimmerOsc.connect(shimmerGain);
+      shimmerGain.connect(audioCtx.destination);
+      shimmerOsc.start(now);
+      shimmerOsc.stop(now + 0.4);
+    } else {
+      // Destello corto al volver a Eevee normal
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(620, now);
+      osc.frequency.exponentialRampToValueAtTime(280, now + 0.18);
+      gain.gain.setValueAtTime(0.06, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.2);
+    }
+  } catch {
+    // Ignorar errores de audio en navegadores restrictivos
+  }
+}
+
+interface GmaxImageDims {
+  w: number;
+  h: number;
+  bottomPad: number;
+  visibleH: number;
+}
+
 /** Dibuja la sombra y un frame de sprite pixel art anclado en la base (x, y). */
 function drawCharacterSprite(
   ctx: CanvasRenderingContext2D,
@@ -171,10 +278,13 @@ function drawCharacterSprite(
   frame: SpriteFrame,
   x: number,
   y: number,
-  flipX: boolean
+  flipX: boolean,
+  camOffsetX = 0,
+  camOffsetY = 0,
+  popScale = 1
 ) {
-  const px = Math.round(x * WORLD_RENDER_SCALE);
-  const py = Math.round(y * WORLD_RENDER_SCALE);
+  const px = Math.round(x * WORLD_RENDER_SCALE) + camOffsetX;
+  const py = Math.round(y * WORLD_RENDER_SCALE) + camOffsetY;
   const drawW = frame.w * CHARACTER_PIXEL_SCALE;
   const drawH = frame.h * CHARACTER_PIXEL_SCALE;
 
@@ -196,33 +306,127 @@ function drawCharacterSprite(
     WORLD_RENDER_SCALE
   );
 
-  if (flipX) {
-    ctx.translate(px, py);
-    ctx.scale(-1, 1);
-    ctx.drawImage(
-      img,
-      frame.x,
-      frame.y,
-      frame.w,
-      frame.h,
-      Math.round(-drawW / 2),
-      -drawH,
-      drawW,
-      drawH
-    );
+  ctx.translate(px, py);
+  ctx.scale((flipX ? -1 : 1) * popScale, popScale);
+  ctx.drawImage(
+    img,
+    frame.x,
+    frame.y,
+    frame.w,
+    frame.h,
+    Math.round(-drawW / 2),
+    -drawH,
+    drawW,
+    drawH
+  );
+  ctx.restore();
+}
+
+/** Dibuja a Eevee Gigamax con sombra ancha, respiración/caminata y 3 nubes Dinamax. */
+function drawGigamaxEeveeSprite(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  dims: GmaxImageDims,
+  x: number,
+  y: number,
+  flipX: boolean,
+  isMoving: boolean,
+  animTime: number,
+  popScale: number,
+  camOffsetX: number,
+  camOffsetY: number
+) {
+  const px = Math.round(x * WORLD_RENDER_SCALE) + camOffsetX;
+  const py = Math.round(y * WORLD_RENDER_SCALE) + camOffsetY;
+
+  // Escala visual ~2.25x la altura de Eevee normal (~28 px lógicos -> ~63 px lógicos visibles)
+  const targetVisualH = 63 * WORLD_RENDER_SCALE;
+  const drawH = Math.round(targetVisualH * (dims.h / dims.visibleH));
+  const drawW = Math.round(drawH * (dims.w / dims.h));
+  const bottomOffset = Math.round((dims.bottomPad / dims.h) * drawH);
+  const visibleDrawH = Math.round((dims.visibleH / dims.h) * drawH);
+
+  let scaleX = popScale;
+  let scaleY = popScale;
+  let bounceY = 0;
+  let tilt = 0;
+
+  if (isMoving) {
+    bounceY = Math.abs(Math.sin(animTime * 8)) * 3.5;
+    tilt = Math.sin(animTime * 8) * 0.05;
   } else {
-    ctx.drawImage(
-      img,
-      frame.x,
-      frame.y,
-      frame.w,
-      frame.h,
-      Math.round(px - drawW / 2),
-      py - drawH,
-      drawW,
-      drawH
-    );
+    scaleY = (1 + Math.sin(animTime * 3) * 0.035) * popScale;
+    scaleX = (1 - Math.sin(animTime * 3) * 0.025) * popScale;
   }
+
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+
+  // Sombra más ancha en el suelo para sostener el tamaño Gigamax
+  ctx.fillStyle = 'rgba(18, 42, 18, 0.38)';
+  ctx.fillRect(
+    px - 13 * WORLD_RENDER_SCALE,
+    py - 3 * WORLD_RENDER_SCALE,
+    26 * WORLD_RENDER_SCALE,
+    4 * WORLD_RENDER_SCALE
+  );
+  ctx.fillRect(
+    px - 10 * WORLD_RENDER_SCALE,
+    py - 4 * WORLD_RENDER_SCALE,
+    20 * WORLD_RENDER_SCALE,
+    WORLD_RENDER_SCALE
+  );
+  ctx.fillRect(
+    px - 10 * WORLD_RENDER_SCALE,
+    py + WORLD_RENDER_SCALE,
+    20 * WORLD_RENDER_SCALE,
+    WORLD_RENDER_SCALE
+  );
+
+  // Cuerpo de Eevee Gigamax anclado a sus patas (con bottomPad descontado)
+  ctx.save();
+  ctx.translate(px, Math.round(py - bounceY * WORLD_RENDER_SCALE));
+  if (tilt !== 0) {
+    ctx.rotate(tilt);
+  }
+  ctx.scale((flipX ? -1 : 1) * scaleX, scaleY);
+  ctx.drawImage(
+    img,
+    Math.round(-drawW / 2),
+    Math.round(-drawH + bottomOffset),
+    drawW,
+    drawH
+  );
+  ctx.restore();
+
+  // 3 nubecitas pixel art magenta/rosa orbitando suavemente sobre la cabeza
+  const orbitCenterX = px;
+  const orbitCenterY = Math.round(
+    py - bounceY * WORLD_RENDER_SCALE - visibleDrawH * scaleY - 3 * WORLD_RENDER_SCALE
+  );
+  const rx = 18 * WORLD_RENDER_SCALE;
+  const ry = 3.5 * WORLD_RENDER_SCALE;
+  const pxUnit = WORLD_RENDER_SCALE;
+
+  for (let i = 0; i < 3; i++) {
+    const angle = animTime * 1.15 + (i * Math.PI * 2) / 3;
+    const cx = Math.round(orbitCenterX + Math.cos(angle) * rx);
+    const cy = Math.round(
+      orbitCenterY + Math.sin(angle) * ry + Math.sin(animTime * 2.4 + i * 2.1) * 1.5 * pxUnit
+    );
+    ctx.globalAlpha = 0.74;
+    ctx.fillStyle = '#be185d';
+    ctx.fillRect(cx - 4 * pxUnit, cy, 8 * pxUnit, 2 * pxUnit);
+    ctx.fillStyle = '#ec4899';
+    ctx.fillRect(cx - 5 * pxUnit, cy - 2 * pxUnit, 10 * pxUnit, 2 * pxUnit);
+    ctx.fillRect(cx - 3 * pxUnit, cy - 3 * pxUnit, 6 * pxUnit, 1 * pxUnit);
+    ctx.fillStyle = '#f9a8d4';
+    ctx.fillRect(cx - 3 * pxUnit, cy - 4 * pxUnit, 3 * pxUnit, 1 * pxUnit);
+    ctx.fillRect(cx + 1 * pxUnit, cy - 3 * pxUnit, 2 * pxUnit, 1 * pxUnit);
+  }
+  ctx.globalAlpha = 1;
+
   ctx.restore();
 }
 
@@ -235,6 +439,13 @@ export function EeveeForestGame({ onBack, onEarnPesos }: EeveeForestGameProps) {
   const crouchToggleRef = useRef<boolean>(false);
   const particlesRef = useRef<TeleportParticle[]>([]);
   const toastTimerRef = useRef<number | null>(null);
+  const isGigamaxRef = useRef<boolean>(false);
+  const gmaxAnimRef = useRef({
+    flashTimer: 0,
+    shakeTimer: 0,
+    toGmax: false,
+  });
+  const audioCtxRef = useRef<AudioContext | null>(null);
 
   // Estado mutable compartido entre el bucle del canvas y los eventos de clic/teclado
   const eeveePosRef = useRef({ x: 176, y: 132 });
@@ -265,6 +476,7 @@ export function EeveeForestGame({ onBack, onEarnPesos }: EeveeForestGameProps) {
   const [activeView, setActiveView] = useState<ForestView>('forest');
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [rewardToast, setRewardToast] = useState<string | null>(null);
+  const [, setIsGigamax] = useState(false);
 
   /** Sale de la Fullscreen API nativa y libera el bloqueo de orientación si estaban activos. */
   function releaseNativeFullscreen() {
@@ -353,9 +565,75 @@ export function EeveeForestGame({ onBack, onEarnPesos }: EeveeForestGameProps) {
       if (toastTimerRef.current !== null) {
         window.clearTimeout(toastTimerRef.current);
       }
+      if (audioCtxRef.current) {
+        audioCtxRef.current.close().catch(() => {});
+        audioCtxRef.current = null;
+      }
       releaseNativeFullscreen();
     };
   }, []);
+
+  /** Genera la ráfaga de partículas magenta/rojas/blancas al activar o desactivar Gigamax. */
+  function spawnGigamaxBurst(cx: number, cy: number) {
+    const burst: TeleportParticle[] = [];
+    for (let i = 0; i < 30; i++) {
+      const angle = (Math.PI * 2 * i) / 30 + (Math.random() - 0.5) * 0.35;
+      const speed = 28 + Math.random() * 52;
+      const maxLife = 0.42 + Math.random() * 0.18;
+      burst.push({
+        x: cx + (Math.random() - 0.5) * 20,
+        y: cy - 14 + (Math.random() - 0.5) * 18,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 12,
+        size: i % 3 === 0 ? 3 : 2,
+        life: maxLife,
+        maxLife,
+        color: GMAX_BURST_COLORS[i % GMAX_BURST_COLORS.length],
+      });
+    }
+    particlesRef.current.push(...burst);
+  }
+
+  /** Genera polvo en el suelo cuando cae cada pisada pesada de Eevee Gigamax. */
+  function spawnStepDust(cx: number, cy: number) {
+    const dust: TeleportParticle[] = [];
+    for (let i = 0; i < 5; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      const maxLife = 0.24 + Math.random() * 0.14;
+      dust.push({
+        x: cx + side * (6 + Math.random() * 7),
+        y: cy - 1 + (Math.random() - 0.5) * 2,
+        vx: side * (10 + Math.random() * 14),
+        vy: -(5 + Math.random() * 10),
+        size: i % 2 === 0 ? 2 : 1,
+        life: maxLife,
+        maxLife,
+        color: GMAX_DUST_COLORS[i % GMAX_DUST_COLORS.length],
+      });
+    }
+    particlesRef.current.push(...dust);
+  }
+
+  /** Alterna la transformación Gigamax con destello, sacudida, partículas y sonido. */
+  function handleToggleGigamax() {
+    const next = !isGigamaxRef.current;
+    isGigamaxRef.current = next;
+    setIsGigamax(next);
+
+    if (next && crouchToggleRef.current) {
+      crouchToggleRef.current = false;
+      setIsCrouchingUi(false);
+    }
+
+    gmaxAnimRef.current.flashTimer = GMAX_TRANSFORM_DURATION;
+    gmaxAnimRef.current.shakeTimer = GMAX_TRANSFORM_DURATION;
+    gmaxAnimRef.current.toGmax = next;
+
+    spawnGigamaxBurst(eeveePosRef.current.x, eeveePosRef.current.y);
+    playGigamaxTone(audioCtxRef, next);
+  }
+  // Reservado para cuando se reactive el modo de ataque Gigamax
+  void handleToggleGigamax;
 
   function spawnTeleportBurst(cx: number, cy: number) {
     const burst: TeleportParticle[] = [];
@@ -609,6 +887,48 @@ export function EeveeForestGame({ onBack, onEarnPesos }: EeveeForestGameProps) {
       zoruaReady = true;
     };
 
+    const gmaxImg = new Image();
+    gmaxImg.src = '/eevee-gmax/eevee-gmax-sprite.png';
+    let gmaxReady = false;
+    let gmaxDims: GmaxImageDims = { w: 96, h: 96, bottomPad: 0, visibleH: 96 };
+    gmaxImg.onload = () => {
+      const w = gmaxImg.naturalWidth || gmaxImg.width;
+      const h = gmaxImg.naturalHeight || gmaxImg.height;
+      if (w > 0 && h > 0) {
+        let topRow = 0;
+        let bottomRow = h - 1;
+        // Medir el padding transparente superior e inferior una sola vez para alinear las patas a la sombra
+        const probe = document.createElement('canvas');
+        probe.width = w;
+        probe.height = h;
+        const pctx = probe.getContext('2d');
+        if (pctx) {
+          pctx.drawImage(gmaxImg, 0, 0);
+          const data = pctx.getImageData(0, 0, w, h).data;
+          findTop: for (let row = 0; row < h; row++) {
+            for (let col = 0; col < w; col++) {
+              if (data[(row * w + col) * 4 + 3] > 10) {
+                topRow = row;
+                break findTop;
+              }
+            }
+          }
+          findBottom: for (let row = h - 1; row >= 0; row--) {
+            for (let col = 0; col < w; col++) {
+              if (data[(row * w + col) * 4 + 3] > 10) {
+                bottomRow = row;
+                break findBottom;
+              }
+            }
+          }
+        }
+        const bottomPad = Math.max(0, h - 1 - bottomRow);
+        const visibleH = Math.max(1, bottomRow - topRow + 1);
+        gmaxDims = { w, h, bottomPad, visibleH };
+      }
+      gmaxReady = true;
+    };
+
     const state = {
       x: eeveePosRef.current.x,
       y: eeveePosRef.current.y,
@@ -618,6 +938,7 @@ export function EeveeForestGame({ onBack, onEarnPesos }: EeveeForestGameProps) {
       animTime: 0,
       lastHideKey: '',
       lastNearHint: null as string | null,
+      lastGmaxStepIndex: -1,
     };
 
     function getKeyboardInput() {
@@ -849,7 +1170,25 @@ export function EeveeForestGame({ onBack, onEarnPesos }: EeveeForestGameProps) {
         }
       }
 
-      // Actualizar partículas de teletransporte
+      // Actualizar temporizadores de transformación Gigamax y polvo de pisadas
+      if (gmaxAnimRef.current.flashTimer > 0) {
+        gmaxAnimRef.current.flashTimer = Math.max(0, gmaxAnimRef.current.flashTimer - dt);
+      }
+      if (gmaxAnimRef.current.shakeTimer > 0) {
+        gmaxAnimRef.current.shakeTimer = Math.max(0, gmaxAnimRef.current.shakeTimer - dt);
+      }
+
+      if (isGigamaxRef.current && state.isMoving) {
+        const stepIndex = Math.floor((state.animTime * 8) / Math.PI);
+        if (stepIndex !== state.lastGmaxStepIndex) {
+          state.lastGmaxStepIndex = stepIndex;
+          spawnStepDust(state.x, state.y);
+        }
+      } else {
+        state.lastGmaxStepIndex = -1;
+      }
+
+      // Actualizar partículas de teletransporte, Gigamax y polvo
       if (particlesRef.current.length > 0) {
         const alive: TeleportParticle[] = [];
         for (const p of particlesRef.current) {
@@ -917,12 +1256,30 @@ export function EeveeForestGame({ onBack, onEarnPesos }: EeveeForestGameProps) {
         }
       }
 
-      // 2. Renderizado pixel art
+      // 2. Renderizado pixel art (con sacudida suave de cámara durante transformación Gigamax)
       if (!ctx) return;
+      let shakeX = 0;
+      let shakeY = 0;
+      if (gmaxAnimRef.current.shakeTimer > 0) {
+        const shakeRatio = gmaxAnimRef.current.shakeTimer / GMAX_TRANSFORM_DURATION;
+        const amp = 2.4 * shakeRatio;
+        shakeX = Math.sin(state.animTime * 55) * amp;
+        shakeY = Math.cos(state.animTime * 47) * amp * 0.7;
+      }
+      const camOffsetX = Math.round(shakeX * WORLD_RENDER_SCALE);
+      const camOffsetY = Math.round(shakeY * WORLD_RENDER_SCALE);
+
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.imageSmoothingEnabled = false;
       ctx.clearRect(0, 0, WORLD_WIDTH * WORLD_RENDER_SCALE, WORLD_HEIGHT * WORLD_RENDER_SCALE);
-      ctx.setTransform(WORLD_RENDER_SCALE, 0, 0, WORLD_RENDER_SCALE, 0, 0);
+      ctx.setTransform(
+        WORLD_RENDER_SCALE,
+        0,
+        0,
+        WORLD_RENDER_SCALE,
+        camOffsetX,
+        camOffsetY
+      );
       ctx.drawImage(groundCanvas, 0, 0);
 
       // Reflejos animados en el estanque
@@ -976,6 +1333,26 @@ export function EeveeForestGame({ onBack, onEarnPesos }: EeveeForestGameProps) {
       }
       entities.sort((a, b) => a.sortY - b.sortY);
 
+      // Escala-pop durante los 0.55 s de transformación Gigamax <-> normal
+      let eeveePopScale = 1;
+      if (gmaxAnimRef.current.flashTimer > 0) {
+        const progress = 1 - gmaxAnimRef.current.flashTimer / GMAX_TRANSFORM_DURATION;
+        if (gmaxAnimRef.current.toGmax) {
+          if (progress < 0.45) {
+            const u = progress / 0.45;
+            eeveePopScale = 0.45 + 0.69 * (1 - Math.pow(1 - u, 3));
+          } else {
+            const u = (progress - 0.45) / 0.55;
+            eeveePopScale = 1.14 - 0.14 * (1 - Math.pow(1 - u, 2));
+          }
+        } else {
+          eeveePopScale =
+            progress < 0.4
+              ? 1.24 - 0.29 * (progress / 0.4)
+              : 0.95 + 0.05 * ((progress - 0.4) / 0.6);
+        }
+      }
+
       for (const entity of entities) {
         if (entity.type === 'prop') {
           const sprite = propSprites[entity.prop.kind];
@@ -983,7 +1360,21 @@ export function EeveeForestGame({ onBack, onEarnPesos }: EeveeForestGameProps) {
           const drawY = Math.round(entity.prop.y - sprite.height + 4);
           ctx.drawImage(sprite, drawX, drawY);
         } else if (entity.type === 'eevee') {
-          if (sheetReady) {
+          if (isGigamaxRef.current && gmaxReady) {
+            drawGigamaxEeveeSprite(
+              ctx,
+              gmaxImg,
+              gmaxDims,
+              state.x,
+              state.y,
+              state.lastHorizontal === 'right',
+              state.isMoving,
+              state.animTime,
+              eeveePopScale,
+              camOffsetX,
+              camOffsetY
+            );
+          } else if (sheetReady) {
             const { frame, flipX } = resolveEeveeSprite({
               direction: state.direction,
               isMoving: state.isMoving,
@@ -991,7 +1382,17 @@ export function EeveeForestGame({ onBack, onEarnPesos }: EeveeForestGameProps) {
               animTime: state.animTime,
               lastHorizontal: state.lastHorizontal,
             });
-            drawCharacterSprite(ctx, sheetImg, frame, state.x, state.y, flipX);
+            drawCharacterSprite(
+              ctx,
+              sheetImg,
+              frame,
+              state.x,
+              state.y,
+              flipX,
+              camOffsetX,
+              camOffsetY,
+              eeveePopScale
+            );
           }
         } else {
           if (zoruaReady) {
@@ -1000,9 +1401,39 @@ export function EeveeForestGame({ onBack, onEarnPesos }: EeveeForestGameProps) {
               isMoving: zorua.isMoving,
               animTime: state.animTime,
             });
-            drawCharacterSprite(ctx, zoruaImg, frame, zorua.x, zorua.y, flipX);
+            drawCharacterSprite(
+              ctx,
+              zoruaImg,
+              frame,
+              zorua.x,
+              zorua.y,
+              flipX,
+              camOffsetX,
+              camOffsetY
+            );
           }
         }
+      }
+
+      // Destello energético magenta/blanco durante la transformación Gigamax
+      if (gmaxAnimRef.current.flashTimer > 0) {
+        const flashProgress = 1 - gmaxAnimRef.current.flashTimer / GMAX_TRANSFORM_DURATION;
+        const flashAlpha = Math.max(0, 1 - flashProgress);
+        const ringRadius = 8 + flashProgress * 34;
+        ctx.save();
+        ctx.globalAlpha = flashAlpha * 0.55;
+        ctx.strokeStyle = '#ec4899';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(state.x, state.y - 14, ringRadius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = flashAlpha * 0.45;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(state.x, state.y - 14, ringRadius * 0.65, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
       }
 
       // 4. Partículas de teletransporte (puff morado/oscuro)
