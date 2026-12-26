@@ -731,7 +731,7 @@ export function LilypadGame({ onBackToLagoon, onEarnPesos }: LilypadGameProps) {
                 !(g.jumping && pad.row === g.jumpToR && pad.col === g.jumpToC)
               ) {
                 pad.hasBomb = true;
-                pad.bombTimer = 5.0 + Math.random() * 2.5;
+                pad.bombTimer = 2.2 + Math.random() * 1.0;
                 const c = getCellCenter(pad.row, pad.col);
                 spawnBurst(c.x, c.y - 4, ['#fde047', '#f97316', '#ef4444'], 6, 22);
               }
@@ -742,6 +742,8 @@ export function LilypadGame({ onBackToLagoon, onEarnPesos }: LilypadGameProps) {
             pad.bombTimer -= dt;
             if (pad.bombTimer <= 0) {
               pad.hasBomb = false;
+              const c = getCellCenter(pad.row, pad.col);
+              spawnBurst(c.x, c.y - 4, ['#cbd5e1', '#94a3b8', '#f97316', '#fde047'], 8, 28);
             }
           }
         }
@@ -769,7 +771,7 @@ export function LilypadGame({ onBackToLagoon, onEarnPesos }: LilypadGameProps) {
         // Aparecer aviso previo de bombas periódicamente sobre hojas sanas disponibles
         g.bombSpawnTimer -= dt;
         if (g.bombSpawnTimer <= 0 && g.phase === 'playing') {
-          const maxBombs = g.coins >= 10 ? 3 : g.coins >= 3 ? 2 : 1;
+          const maxBombs = g.coins >= 12 ? 3 : g.coins >= 4 ? 2 : 1;
           const activeBombs = g.pads.filter((p) => p.hasBomb || p.bombWarningTimer > 0).length;
           if (activeBombs < maxBombs) {
             const safeCandidates = g.pads.filter(

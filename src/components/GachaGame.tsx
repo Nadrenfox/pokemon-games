@@ -345,7 +345,7 @@ export function GachaGame({
             <h3>
               {lastOutcome.pulls.length === 1
                 ? 'Resultado de la invocación'
-                : 'Resultados de la invocación x6'}
+                : `Resultados de la invocación x${lastOutcome.pulls.length}`}
             </h3>
 
             {isAnimating ? (
@@ -381,7 +381,11 @@ export function GachaGame({
 
           <div
             className={`gacha-cards-grid ${
-              lastOutcome.pulls.length === 1 ? 'is-single' : 'is-six'
+              lastOutcome.pulls.length === 1
+                ? 'is-single'
+                : lastOutcome.pulls.length === 10
+                  ? 'is-ten'
+                  : 'is-six'
             } ${isAnimating ? 'is-animating-open' : ''}`}
             onClick={isAnimating ? handleOpenAllNow : undefined}
             title={isAnimating ? 'Haz clic para abrir todas las Poké Balls ahora' : undefined}

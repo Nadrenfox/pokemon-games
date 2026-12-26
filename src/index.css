@@ -3811,3 +3811,20 @@ body {
 .btn-gacha-ten:hover:not(:disabled) {
   background: #a855f7;
 }
+
+/* Cuadrícula 5x2 para Invocar x10 en Gacha */
+.gacha-cards-grid.is-ten {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+@media (max-width: 960px) {
+  .gacha-cards-grid.is-ten {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .gacha-cards-grid.is-ten {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
