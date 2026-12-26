@@ -64,7 +64,7 @@ const PAD_RX = 20;
 const PAD_RY = 14;
 const JUMP_DURATION = 0.17;
 const MIN_INTACT_PADS = 7;
-const REWARD_MULTIPLIER = 3;
+const REWARD_MULTIPLIER = 4;
 const BOMB_WARNING_DURATION = 1.4;
 
 function getCellCenter(row: number, col: number): { x: number; y: number } {

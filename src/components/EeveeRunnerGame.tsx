@@ -520,7 +520,7 @@ export function EeveeRunnerGame({ onBackToForest, onEarnPesos }: EeveeRunnerGame
             }
             if (!rewardGrantedRef.current) {
               rewardGrantedRef.current = true;
-              const earned = Math.floor(g.score / 8);
+              const earned = Math.floor(g.score / 6);
               setLastEarnedPesos(earned);
               if (earned > 0) {
                 onEarnPesosRef.current?.(earned);
@@ -764,7 +764,7 @@ export function EeveeRunnerGame({ onBackToForest, onEarnPesos }: EeveeRunnerGame
                   </span>
                 ) : (
                   <span className="eevee-runner-no-reward">
-                    0 pesos (8 pts = 1 peso)
+                    0 pesos (6 pts = 1 peso)
                   </span>
                 )}
               </div>
