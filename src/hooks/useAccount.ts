@@ -143,11 +143,11 @@ export function useAccount() {
 
   /**
    * Operación atómica de Gacha: verifica pesos suficientes, descuenta el costo,
-   * ejecuta 1 o 6 tiradas, guarda los nuevos en el inventario, devuelve +1 peso por repetido
+   * ejecuta 1, 6 o 10 tiradas, guarda los nuevos en el inventario, devuelve +1 peso por repetido
    * y persiste en localStorage.
    */
   const spendAndPull = useCallback(
-    (count: 1 | 6, pokemonList: Pokemon[]): GachaPullOutcome | null => {
+    (count: 1 | 6 | 10, pokemonList: Pokemon[]): GachaPullOutcome | null => {
       if (!activeKey || pokemonList.length === 0) return null;
 
       const totalCost = count * GACHA_PULL_COST;

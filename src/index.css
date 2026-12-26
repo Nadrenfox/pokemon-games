@@ -3801,3 +3801,13 @@ body {
   color: #111111;
   border-color: #020617;
 }
+
+/* Botón Invocar x10 del Gacha */
+.btn-gacha-ten {
+  background: #c084fc;
+  color: #111111;
+}
+
+.btn-gacha-ten:hover:not(:disabled) {
+  background: #a855f7;
+}

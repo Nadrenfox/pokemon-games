@@ -30,7 +30,7 @@ interface GachaGameProps {
   pesos: number;
   sparkPoints: number;
   inventory: CollectedPokemon[];
-  onPull: (count: 1 | 6) => GachaPullOutcome | null;
+  onPull: (count: 1 | 6 | 10) => GachaPullOutcome | null;
   onRedeemSpark: (pokemonId: number, cost: SparkTierCost) => SparkRedeemResult;
   onGoToInventory: () => void;
 }
@@ -89,8 +89,9 @@ export function GachaGame({
 
   const canPullOne = !isAnimating && pesos >= GACHA_PULL_COST && pokemonList.length > 0;
   const canPullSix = !isAnimating && pesos >= GACHA_PULL_COST * 6 && pokemonList.length > 0;
+  const canPullTen = !isAnimating && pesos >= GACHA_PULL_COST * 10 && pokemonList.length > 0;
 
-  function handlePull(count: 1 | 6) {
+  function handlePull(count: 1 | 6 | 10) {
     if (isAnimating) return;
     const outcome = onPull(count);
     if (!outcome) return;
@@ -247,6 +248,19 @@ export function GachaGame({
             <span className="gacha-cost-tag">
               <PokeCoinIcon size={16} />
               30 pesos
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className="retro-btn btn-gacha-ten gacha-pull-btn"
+            disabled={!canPullTen}
+            onClick={() => handlePull(10)}
+          >
+            <span>Invocar x10</span>
+            <span className="gacha-cost-tag">
+              <PokeCoinIcon size={16} />
+              50 pesos
             </span>
           </button>
 
