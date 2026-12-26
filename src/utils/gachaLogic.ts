@@ -18,6 +18,23 @@ export interface RarityMeta {
 }
 
 export const GACHA_PULL_COST = 5;
+
+/** Pesos devueltos al obtener un Pokémon repetido según su rareza. */
+export function getDuplicateRefund(rarity: GachaRarity): number {
+  switch (rarity) {
+    case 'raro':
+      return 2;
+    case 'super-raro':
+      return 3;
+    case 'legendario':
+    case 'ultraente':
+    case 'mitico':
+      return 5;
+    case 'comun':
+    default:
+      return 1;
+  }
+}
 export const SHINY_CHANCE = 1 / 1000;
 
 // IDs de Eevee y sus evoluciones, contados junto a los iniciales en Súper raro

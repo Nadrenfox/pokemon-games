@@ -55,6 +55,8 @@ const RARITY_PRIORITY: Record<GachaRarity, number> = {
   mitico: 4,
 };
 
+const SLOW_ANIM_KEY = 'pokemon-games-gacha-slow-anim';
+
 export function GachaGame({
   pokemonList,
   pesos,
@@ -69,7 +71,27 @@ export function GachaGame({
   const [cardStages, setCardStages] = useState<RevealStage[]>([]);
   const [activeSparkTier, setActiveSparkTier] = useState<SparkTierMeta | null>(null);
   const [sparkNotice, setSparkNotice] = useState<string | null>(null);
+  const [slowAnim, setSlowAnim] = useState<boolean>(() => {
+    try {
+      const saved = window.localStorage.getItem(SLOW_ANIM_KEY);
+      return saved === null ? true : saved === 'true';
+    } catch {
+      return true;
+    }
+  });
   const timersRef = useRef<number[]>([]);
+
+  function toggleSlowAnim() {
+    setSlowAnim((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(SLOW_ANIM_KEY, String(next));
+      } catch {
+        // Ignorar errores de almacenamiento
+      }
+      return next;
+    });
+  }
 
   function clearRevealTimers() {
     for (const id of timersRef.current) {
@@ -104,14 +126,26 @@ export function GachaGame({
 
     playPokeballThrow();
 
+    const baseOpenMs = slowAnim ? 3000 : 850;
+    const stepMs = slowAnim ? 140 : 95;
+
     // Sonidos sutiles de tambaleo mientras las balls esperan abrirse
-    timersRef.current.push(
-      window.setTimeout(() => playPokeballWobble(), 330),
-      window.setTimeout(() => playPokeballWobble(), 580)
-    );
+    if (slowAnim) {
+      timersRef.current.push(
+        window.setTimeout(() => playPokeballWobble(), 650),
+        window.setTimeout(() => playPokeballWobble(), 1350),
+        window.setTimeout(() => playPokeballWobble(), 2050),
+        window.setTimeout(() => playPokeballWobble(), 2650)
+      );
+    } else {
+      timersRef.current.push(
+        window.setTimeout(() => playPokeballWobble(), 330),
+        window.setTimeout(() => playPokeballWobble(), 580)
+      );
+    }
 
     outcome.pulls.forEach((item, idx) => {
-      const openAt = count === 1 ? 850 : 850 + idx * 95;
+      const openAt = count === 1 ? baseOpenMs : baseOpenMs + idx * stepMs;
       const revealAt = openAt + 340;
 
       const openTimer = window.setTimeout(() => {
@@ -184,7 +218,8 @@ export function GachaGame({
             <h2>Gacha Pokémon</h2>
             <p className="gacha-subtitle">
               Usa tus pesos para invocar Pokémon aleatorios (Gen 1-9). Cada tirada cuesta{' '}
-              <strong>5 pesos</strong> y los repetidos devuelven <strong>+1 peso</strong>.
+              <strong>5 pesos</strong> y los repetidos devuelven de <strong>+1 a +5 pesos</strong>{' '}
+              según su rareza.
             </p>
           </div>
 
@@ -270,6 +305,16 @@ export function GachaGame({
             onClick={onGoToInventory}
           >
             Ver inventario
+          </button>
+
+          <button
+            type="button"
+            className="retro-btn btn-secondary"
+            onClick={toggleSlowAnim}
+            aria-pressed={slowAnim}
+            title="Alternar velocidad de apertura de las Poké Balls"
+          >
+            {slowAnim ? '🐢 Apertura: 3s' : '⚡ Apertura: 1s'}
           </button>
         </div>
 
@@ -453,7 +498,9 @@ export function GachaGame({
                   <div className="gacha-card-badges">
                     {item.shiny && <span className="shiny-badge">✨ SHINY</span>}
                     {item.isDuplicate ? (
-                      <span className="dup-badge">REPETIDO · +1 peso</span>
+                      <span className="dup-badge">
+                        REPETIDO · +{item.refundPesos} {item.refundPesos === 1 ? 'peso' : 'pesos'}
+                      </span>
                     ) : (
                       <span className="new-badge">¡NUEVO!</span>
                     )}

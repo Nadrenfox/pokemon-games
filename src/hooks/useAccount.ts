@@ -16,6 +16,7 @@ import {
 import {
   buildGachaPools,
   GACHA_PULL_COST,
+  getDuplicateRefund,
   getPokemonRarity,
   getSparkTierMeta,
   rollSingleGacha,
@@ -169,9 +170,10 @@ export function useAccount() {
         const rolled = rollSingleGacha(pools, pokemonList);
         const key = inventoryEntryKey(rolled.pokemon.id, rolled.shiny);
         const isDuplicate = ownedSet.has(key);
+        const refundPesos = isDuplicate ? getDuplicateRefund(rolled.rarity) : 0;
 
         if (isDuplicate) {
-          totalRefund += 1;
+          totalRefund += refundPesos;
         } else {
           ownedSet.add(key);
           nextInventory.push({
@@ -186,7 +188,7 @@ export function useAccount() {
           rarity: rolled.rarity,
           shiny: rolled.shiny,
           isDuplicate,
-          refundPesos: isDuplicate ? 1 : 0,
+          refundPesos,
         });
       }
 
