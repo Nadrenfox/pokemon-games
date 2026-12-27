@@ -44,16 +44,51 @@ const NAV_TABS: NavTab[] = [
 
 const POKEMON_LIST = pokemonData as Pokemon[];
 
-// Lista exclusiva para Gacha, Spark e Inventario (incluye Megas y formas regionales sin alterar Pokédle)
+// Lista exclusiva para Gacha, Spark e Inventario (incluye Megas, regionales y Gigamax heredando rareza especial del Pokémon base)
 const GACHA_POKEMON_LIST: Pokemon[] = (() => {
+  const baseByName = new Map<string, Pokemon>();
+  for (const pokemon of POKEMON_LIST) {
+    baseByName.set(pokemon.name, pokemon);
+  }
+
   const seenIds = new Set<number>();
   const combined: Pokemon[] = [];
-  for (const pokemon of [...POKEMON_LIST, ...(gachaFormsData as unknown as Pokemon[])]) {
+  for (const pokemon of POKEMON_LIST) {
     if (!seenIds.has(pokemon.id)) {
       seenIds.add(pokemon.id);
       combined.push(pokemon);
     }
   }
+
+  for (const form of gachaFormsData as unknown as Pokemon[]) {
+    if (seenIds.has(form.id)) continue;
+    seenIds.add(form.id);
+
+    const match = form.name.match(/^(.+?)\s+(?:Mega|Gigamax|de (?:Alola|Galar|Hisui|Paldea))\b/);
+    const base = match ? baseByName.get(match[1]) : undefined;
+    if (base) {
+      const mergedCategories = new Set<string>(form.categories ?? []);
+      const baseCategories = base.categories ?? [];
+      if (base.isMythical || baseCategories.includes('Mítico')) {
+        mergedCategories.add('Mítico');
+      }
+      if (baseCategories.includes('Ultraente')) {
+        mergedCategories.add('Ultraente');
+      }
+      if (base.isLegendary || baseCategories.includes('Legendario')) {
+        mergedCategories.add('Legendario');
+      }
+      combined.push({
+        ...form,
+        isLegendary: form.isLegendary || base.isLegendary,
+        isMythical: form.isMythical || base.isMythical,
+        categories: [...mergedCategories],
+      });
+    } else {
+      combined.push(form);
+    }
+  }
+
   return combined;
 })();
 

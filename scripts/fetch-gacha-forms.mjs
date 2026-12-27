@@ -204,6 +204,17 @@ async function fetchFormEntry(candidate, baseById) {
     pokemonData.sprites?.other?.['official-artwork']?.front_default ??
     `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${candidate.id}.png`;
 
+  const inheritedCategories = new Set([candidate.formMeta.kind]);
+  if (basePokemon?.isMythical || basePokemon?.categories?.includes('Mítico')) {
+    inheritedCategories.add('Mítico');
+  }
+  if (basePokemon?.categories?.includes('Ultraente')) {
+    inheritedCategories.add('Ultraente');
+  }
+  if (basePokemon?.isLegendary || basePokemon?.categories?.includes('Legendario')) {
+    inheritedCategories.add('Legendario');
+  }
+
   return {
     id: candidate.id,
     name: buildFormSpanishName(baseName, candidate.formMeta),
@@ -217,10 +228,10 @@ async function fetchFormEntry(candidate, baseById) {
     color: basePokemon?.color ?? 'Gris',
     bst,
     sprite,
-    isLegendary: false,
-    isMythical: false,
+    isLegendary: Boolean(basePokemon?.isLegendary),
+    isMythical: Boolean(basePokemon?.isMythical),
     isBaby: false,
-    categories: [candidate.formMeta.kind],
+    categories: [...inheritedCategories],
     gachaOnly: true,
     isForm: true,
   };
