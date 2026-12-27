@@ -168,7 +168,6 @@ function randomZoruaPause(): number {
 }
 
 const EEVEE_GMAX_CRY_URL = '/eevee-gmax/eevee-gmax-cry.ogg';
-const ANNIVERSARY_MESSAGE = 'Feliz Aniversario mi mor, tiamo demasiado, eres lo mejor de mi vida 💙';
 
 let activeGmaxAudio: HTMLAudioElement | null = null;
 
@@ -744,10 +743,6 @@ export function EeveeForestGame({ onBack, onEarnPesos }: EeveeForestGameProps) {
 
   function handleChooseTalk() {
     startZoruaSpeech('The game', ZORUA_TALK_DURATION);
-  }
-
-  function handleChooseSecretMessage() {
-    startZoruaSpeech(ANNIVERSARY_MESSAGE, 8.5);
   }
 
   function handleChooseHideAndSeek() {
@@ -1768,13 +1763,6 @@ export function EeveeForestGame({ onBack, onEarnPesos }: EeveeForestGameProps) {
                     onClick={handleChooseRunner}
                   >
                     Carrera de saltos
-                  </button>
-                  <button
-                    type="button"
-                    className="retro-btn btn-secondary zorua-menu-btn"
-                    onClick={handleChooseSecretMessage}
-                  >
-                    ????
                   </button>
                 </div>
               </div>
