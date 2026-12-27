@@ -168,6 +168,22 @@ function randomZoruaPause(): number {
 }
 
 const EEVEE_GMAX_CRY_URL = '/eevee-gmax/eevee-gmax-cry.ogg';
+const ANNIVERSARY_MESSAGE = 'Feliz Aniversario mi mor, tiamo demasiado, eres lo mejor de mi vida 💙';
+
+let activeGmaxAudio: HTMLAudioElement | null = null;
+
+/** Detiene y libera cualquier audio Gigamax anterior para evitar solapamientos. */
+function stopActiveGigamaxAudio() {
+  if (!activeGmaxAudio) return;
+  try {
+    activeGmaxAudio.pause();
+    activeGmaxAudio.currentTime = 0;
+    activeGmaxAudio.src = '';
+  } catch {
+    // Ignorar errores al limpiar el audio previo
+  }
+  activeGmaxAudio = null;
+}
 
 /** Reproduce el cry oficial de Eevee Gigamax (con fallback sintetizado) al entrar o salir de Gigamax. */
 function playGigamaxTone(
@@ -175,6 +191,9 @@ function playGigamaxTone(
   toGigamax: boolean
 ) {
   if (typeof window === 'undefined') return;
+
+  // Siempre detener el audio previo antes de reproducir uno nuevo o volver a normal
+  stopActiveGigamaxAudio();
 
   if (toGigamax) {
     try {
@@ -185,9 +204,22 @@ function playGigamaxTone(
         const fallback = () => {
           if (fellBack) return;
           fellBack = true;
+          if (activeGmaxAudio === cry) {
+            activeGmaxAudio = null;
+          }
           playGigamaxSynthFallback(audioCtxRef, true);
         };
         cry.addEventListener('error', fallback, { once: true });
+        cry.addEventListener(
+          'ended',
+          () => {
+            if (activeGmaxAudio === cry) {
+              activeGmaxAudio = null;
+            }
+          },
+          { once: true }
+        );
+        activeGmaxAudio = cry;
         cry.play().catch(fallback);
         return;
       }
@@ -476,7 +508,21 @@ export function EeveeForestGame({ onBack, onEarnPesos }: EeveeForestGameProps) {
   const [activeView, setActiveView] = useState<ForestView>('forest');
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [rewardToast, setRewardToast] = useState<string | null>(null);
-  const [, setIsGigamax] = useState(false);
+  const [isGigamax, setIsGigamax] = useState(false);
+  const anniversaryShownRef = useRef(false);
+
+  // Mensaje temporal de aniversario al entrar al modo Bosque (una sola vez por entrada)
+  useEffect(() => {
+    if (activeView === 'forest' && !anniversaryShownRef.current) {
+      anniversaryShownRef.current = true;
+      startZoruaSpeech(ANNIVERSARY_MESSAGE, 8.5);
+    }
+    return () => {
+      if (activeView === 'forest') {
+        stopActiveGigamaxAudio();
+      }
+    };
+  }, [activeView]);
 
   /** Sale de la Fullscreen API nativa y libera el bloqueo de orientación si estaban activos. */
   function releaseNativeFullscreen() {
@@ -632,8 +678,6 @@ export function EeveeForestGame({ onBack, onEarnPesos }: EeveeForestGameProps) {
     spawnGigamaxBurst(eeveePosRef.current.x, eeveePosRef.current.y);
     playGigamaxTone(audioCtxRef, next);
   }
-  // Reservado para cuando se reactive el modo de ataque Gigamax
-  void handleToggleGigamax;
 
   function spawnTeleportBurst(cx: number, cy: number) {
     const burst: TeleportParticle[] = [];
@@ -986,6 +1030,12 @@ export function EeveeForestGame({ onBack, onEarnPesos }: EeveeForestGameProps) {
           e.preventDefault();
           handleFoundZorua();
         }
+        return;
+      }
+
+      if (e.code === 'KeyJ' && !e.repeat) {
+        e.preventDefault();
+        handleToggleGigamax();
         return;
       }
 
@@ -1609,6 +1659,18 @@ export function EeveeForestGame({ onBack, onEarnPesos }: EeveeForestGameProps) {
           )}
 
           <ForestMusicControl isHideAndSeek={activeView === 'forest' && zoruaModeUi === 'hiding'} />
+
+          {activeView === 'forest' && (
+            <button
+              type="button"
+              className={`retro-btn btn-gmax ${isGigamax ? 'is-active' : ''}`}
+              onClick={handleToggleGigamax}
+              aria-pressed={isGigamax}
+              title={isGigamax ? 'Volver a Eevee normal (J)' : 'Transformar a Eevee Gigamax (J)'}
+            >
+              {isGigamax ? 'Eevee normal' : '✨ Gigamax'}
+            </button>
+          )}
 
           {activeView === 'forest' && (
             <span className={`stat-pill ${hideStatus.hidden ? 'pill-hidden-ok' : 'pill-visible'}`}>
