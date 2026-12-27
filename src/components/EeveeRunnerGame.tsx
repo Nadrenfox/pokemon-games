@@ -9,8 +9,8 @@ interface EeveeRunnerGameProps {
 
 type RunnerPhase = 'ready' | 'playing' | 'gameover';
 type ObstacleKind = 'rock-small' | 'rock-wide' | 'bush' | 'bush-wide';
-type SeasonId = 'spring' | 'summer' | 'autumn' | 'winter';
-type ParticleKind = 'none' | 'petals' | 'leaves' | 'snow';
+type SeasonId = 'winter' | 'spring' | 'summer' | 'autumn';
+type ParticleKind = 'none' | 'petals' | 'leaves' | 'snow' | 'fireflies';
 
 interface Obstacle {
   id: number;
@@ -63,6 +63,11 @@ interface SeasonPalette {
   midPine: string;
   midOak: string;
   midOakAlt: string;
+  nightFarHill?: string;
+  nightFarTree?: string;
+  nightMidPine?: string;
+  nightMidOak?: string;
+  nightMidOakAlt?: string;
   snowyCanopy: boolean;
   grassTop: string;
   grassBody: string;
@@ -71,6 +76,13 @@ interface SeasonPalette {
   dirtTop: string;
   pebbleDark: string;
   pebbleLight: string;
+  nightGrassTop?: string;
+  nightGrassBody?: string;
+  nightGrassShade?: string;
+  nightDirtBody?: string;
+  nightDirtTop?: string;
+  nightPebbleDark?: string;
+  nightPebbleLight?: string;
   rockOutline: string;
   rockShadow: string;
   rockBody: string;
@@ -87,14 +99,68 @@ interface SeasonPalette {
   flashColor: string;
   particleKind: ParticleKind;
   particleColors: readonly string[];
+  nightParticleKind?: ParticleKind;
+  nightParticleColors?: readonly string[];
 }
 
+const HALF_SEASON_STEP = 500;
 const SEASON_POINTS_STEP = 1000;
 const CYCLE_POINTS_STEP = SEASON_POINTS_STEP * 4;
 const SEASON_FLASH_DURATION = 0.35;
 const SEASON_NOTICE_MS = 2200;
+const NEW_YEAR_NOTICE_MS = 3000;
 
 const SEASONS: readonly SeasonPalette[] = [
+  {
+    id: 'winter',
+    label: '❄️ Invierno',
+    noticeText: '❄️ ¡Invierno!',
+    nightNoticeText: '🌙 ¡Invierno · Noche!',
+    skyTop: '#1e3a8a',
+    skyMid: '#3b82f6',
+    skyLow: '#bfdbfe',
+    nightSkyTop: '#060a17',
+    nightSkyMid: '#0f172a',
+    nightSkyLow: '#1e293b',
+    cloudShadow: '#cbd5e1',
+    cloudBody: '#f8fafc',
+    nightCloudShadow: '#1e293b',
+    nightCloudBody: '#475569',
+    celestialGlow: 'rgba(224, 242, 254, 0.42)',
+    celestialOuter: '#e0f2fe',
+    celestialInner: '#ffffff',
+    celestialSize: 15,
+    showStars: true,
+    farHill: '#cbd5e1',
+    farTree: '#475569',
+    midPine: '#1e3a5f',
+    midOak: '#334155',
+    midOakAlt: '#475569',
+    snowyCanopy: true,
+    grassTop: '#ffffff',
+    grassBody: '#bae6fd',
+    grassShade: '#7dd3fc',
+    dirtBody: '#475569',
+    dirtTop: '#334155',
+    pebbleDark: '#1e293b',
+    pebbleLight: '#93c5fd',
+    rockOutline: '#0f172a',
+    rockShadow: '#334155',
+    rockBody: '#475569',
+    rockLight: '#94a3b8',
+    rockHighlight: '#e0f2fe',
+    bushOutline: '#091e16',
+    bushDark: '#14532d',
+    bushMid: '#15803d',
+    bushLight: '#22c55e',
+    berryMain: '#f43f5e',
+    berryHighlight: '#fecdd3',
+    snowCapOnBush: true,
+    shadowColor: 'rgba(15, 23, 42, 0.36)',
+    flashColor: '224, 242, 254',
+    particleKind: 'snow',
+    particleColors: ['#ffffff', '#e0f2fe'],
+  },
   {
     id: 'spring',
     label: '🌸 Primavera',
@@ -103,12 +169,12 @@ const SEASONS: readonly SeasonPalette[] = [
     skyTop: '#7dd3fc',
     skyMid: '#bae6fd',
     skyLow: '#e0f2fe',
-    nightSkyTop: '#0f172a',
-    nightSkyMid: '#1e1b4b',
-    nightSkyLow: '#312e81',
+    nightSkyTop: '#091428',
+    nightSkyMid: '#132a4a',
+    nightSkyLow: '#1d436d',
     cloudShadow: '#e0f2fe',
     cloudBody: '#ffffff',
-    nightCloudShadow: '#312e81',
+    nightCloudShadow: '#1e3a5f',
     nightCloudBody: '#475569',
     celestialGlow: 'rgba(254, 240, 138, 0.42)',
     celestialOuter: '#fde047',
@@ -153,47 +219,61 @@ const SEASONS: readonly SeasonPalette[] = [
     skyTop: '#0284c7',
     skyMid: '#38bdf8',
     skyLow: '#bae6fd',
-    nightSkyTop: '#090d1f',
-    nightSkyMid: '#172554',
-    nightSkyLow: '#1e3a8a',
+    nightSkyTop: '#0f0c29',
+    nightSkyMid: '#1e1b4b',
+    nightSkyLow: '#312e81',
     cloudShadow: '#dbeafe',
     cloudBody: '#ffffff',
-    nightCloudShadow: '#1e3a8a',
-    nightCloudBody: '#475569',
-    celestialGlow: 'rgba(250, 204, 21, 0.52)',
+    nightCloudShadow: '#312e81',
+    nightCloudBody: '#4c1d95',
+    celestialGlow: 'rgba(250, 204, 21, 0.62)',
     celestialOuter: '#facc15',
     celestialInner: '#fef08a',
-    celestialSize: 20,
+    celestialSize: 24,
     showStars: false,
-    farHill: '#4ade80',
-    farTree: '#2d936c',
-    midPine: '#15803d',
-    midOak: '#16a34a',
-    midOakAlt: '#22c55e',
+    farHill: '#34d399',
+    farTree: '#059669',
+    midPine: '#047857',
+    midOak: '#10b981',
+    midOakAlt: '#34d399',
+    nightFarHill: '#064e3b',
+    nightFarTree: '#022c22',
+    nightMidPine: '#022c22',
+    nightMidOak: '#064e3b',
+    nightMidOakAlt: '#065f46',
     snowyCanopy: false,
-    grassTop: '#4ade80',
-    grassBody: '#16a34a',
-    grassShade: '#15803d',
-    dirtBody: '#e6c27a',
-    dirtTop: '#d4a652',
-    pebbleDark: '#b88635',
-    pebbleLight: '#f5dca4',
+    grassTop: '#34d399',
+    grassBody: '#10b981',
+    grassShade: '#059669',
+    dirtBody: '#facc15',
+    dirtTop: '#eab308',
+    pebbleDark: '#d97706',
+    pebbleLight: '#fef08a',
+    nightGrassTop: '#059669',
+    nightGrassBody: '#065f46',
+    nightGrassShade: '#064e3b',
+    nightDirtBody: '#a16207',
+    nightDirtTop: '#854d0e',
+    nightPebbleDark: '#713f12',
+    nightPebbleLight: '#ca8a04',
     rockOutline: '#1e293b',
     rockShadow: '#475569',
     rockBody: '#64748b',
     rockLight: '#94a3b8',
     rockHighlight: '#e2e8f0',
-    bushOutline: '#052e16',
-    bushDark: '#14532d',
-    bushMid: '#16a34a',
-    bushLight: '#4ade80',
-    berryMain: '#ef4444',
-    berryHighlight: '#fecaca',
+    bushOutline: '#022c22',
+    bushDark: '#065f46',
+    bushMid: '#10b981',
+    bushLight: '#34d399',
+    berryMain: '#f97316',
+    berryHighlight: '#fef08a',
     snowCapOnBush: false,
-    shadowColor: 'rgba(15, 35, 18, 0.34)',
+    shadowColor: 'rgba(120, 53, 15, 0.34)',
     flashColor: '254, 240, 138',
     particleKind: 'none',
     particleColors: [],
+    nightParticleKind: 'fireflies',
+    nightParticleColors: ['#fef08a', '#bef264'],
   },
   {
     id: 'autumn',
@@ -244,56 +324,6 @@ const SEASONS: readonly SeasonPalette[] = [
     flashColor: '253, 186, 116',
     particleKind: 'leaves',
     particleColors: ['#f97316', '#f59e0b', '#dc2626', '#fbbf24'],
-  },
-  {
-    id: 'winter',
-    label: '❄️ Invierno',
-    noticeText: '❄️ ¡Invierno!',
-    nightNoticeText: '🌙 ¡Invierno · Noche!',
-    skyTop: '#1e3a8a',
-    skyMid: '#3b82f6',
-    skyLow: '#bfdbfe',
-    nightSkyTop: '#060a17',
-    nightSkyMid: '#0f172a',
-    nightSkyLow: '#1e293b',
-    cloudShadow: '#cbd5e1',
-    cloudBody: '#f8fafc',
-    nightCloudShadow: '#1e293b',
-    nightCloudBody: '#475569',
-    celestialGlow: 'rgba(224, 242, 254, 0.42)',
-    celestialOuter: '#e0f2fe',
-    celestialInner: '#ffffff',
-    celestialSize: 15,
-    showStars: true,
-    farHill: '#cbd5e1',
-    farTree: '#475569',
-    midPine: '#1e3a5f',
-    midOak: '#334155',
-    midOakAlt: '#475569',
-    snowyCanopy: true,
-    grassTop: '#ffffff',
-    grassBody: '#bae6fd',
-    grassShade: '#7dd3fc',
-    dirtBody: '#475569',
-    dirtTop: '#334155',
-    pebbleDark: '#1e293b',
-    pebbleLight: '#93c5fd',
-    rockOutline: '#0f172a',
-    rockShadow: '#334155',
-    rockBody: '#475569',
-    rockLight: '#94a3b8',
-    rockHighlight: '#e0f2fe',
-    bushOutline: '#091e16',
-    bushDark: '#14532d',
-    bushMid: '#15803d',
-    bushLight: '#22c55e',
-    berryMain: '#f43f5e',
-    berryHighlight: '#fecdd3',
-    snowCapOnBush: true,
-    shadowColor: 'rgba(15, 23, 42, 0.36)',
-    flashColor: '224, 242, 254',
-    particleKind: 'snow',
-    particleColors: ['#ffffff', '#e0f2fe'],
   },
 ];
 
@@ -456,6 +486,15 @@ function drawRunnerObstacle(
     ctx.fillStyle = season.berryHighlight;
     ctx.fillRect(ox + 6, oy + 11, 1, 1);
     ctx.fillRect(ox + 13, oy + 10, 1, 1);
+    if (season.id === 'summer') {
+      // Flores tropicales coral y amarillo sol en verano
+      ctx.fillStyle = '#fb7185';
+      ctx.fillRect(ox + 10, oy + 8, 2, 2);
+      ctx.fillRect(ox + 4, oy + 13, 2, 2);
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(ox + 10, oy + 8, 1, 1);
+      ctx.fillRect(ox + 15, oy + 13, 1, 1);
+    }
   } else {
     // 4. Arbusto ancho doble (30x20)
     ctx.fillStyle = season.bushOutline;
@@ -495,6 +534,16 @@ function drawRunnerObstacle(
     ctx.fillStyle = season.berryHighlight;
     ctx.fillRect(ox + 7, oy + 11, 1, 1);
     ctx.fillRect(ox + 21, oy + 10, 1, 1);
+    if (season.id === 'summer') {
+      // Flores tropicales coral y amarillo sol en arbusto ancho de verano
+      ctx.fillStyle = '#fb7185';
+      ctx.fillRect(ox + 11, oy + 9, 2, 2);
+      ctx.fillRect(ox + 18, oy + 13, 2, 2);
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(ox + 11, oy + 9, 1, 1);
+      ctx.fillRect(ox + 14, oy + 13, 1, 1);
+      ctx.fillRect(ox + 23, oy + 13, 1, 1);
+    }
   }
 }
 
@@ -622,6 +671,7 @@ export function EeveeRunnerGame({ onBackToForest, onEarnPesos }: EeveeRunnerGame
     bestScore: readBestScore(),
     lastMilestone: 0,
     seasonStage: 0,
+    isNight: false,
     seasonFlashTimer: 0,
     animTime: 0,
     jumpBufferUntil: 0,
@@ -652,6 +702,7 @@ export function EeveeRunnerGame({ onBackToForest, onEarnPesos }: EeveeRunnerGame
     g.score = 0;
     g.lastMilestone = 0;
     g.seasonStage = 0;
+    g.isNight = false;
     g.seasonFlashTimer = 0;
     g.jumpBufferUntil = 0;
     g.obstacles = [];
@@ -789,34 +840,55 @@ export function EeveeRunnerGame({ onBackToForest, onEarnPesos }: EeveeRunnerGame
       }
 
       const activeSeason = SEASONS[Math.floor(g.score / SEASON_POINTS_STEP) % SEASONS.length];
+      const activeIsNight = Math.floor(g.score / HALF_SEASON_STEP) % 2 === 1;
+      const activeParticleKind =
+        activeIsNight && activeSeason.nightParticleKind
+          ? activeSeason.nightParticleKind
+          : activeSeason.particleKind;
 
-      // Partículas ambientales según la estación activa
-      if (activeSeason.particleKind !== 'none' && g.phase !== 'gameover') {
-        const windFactor = g.phase === 'playing' ? 1 + (g.speed - BASE_SPEED) * 0.004 : 0.75;
-        for (const p of g.particles) {
-          const baseVx =
-            activeSeason.particleKind === 'snow'
-              ? p.vx * 0.45
-              : activeSeason.particleKind === 'leaves'
-                ? p.vx * 1.15
-                : p.vx;
-          const sway =
-            activeSeason.particleKind === 'snow'
-              ? Math.sin(g.animTime * 2.2 + p.phase) * 7
-              : activeSeason.particleKind === 'leaves'
-                ? Math.sin(g.animTime * 3.1 + p.phase) * 10
-                : Math.sin(g.animTime * 2.4 + p.phase) * 5;
+      // Partículas ambientales según la estación y ciclo día/noche activo
+      if (activeParticleKind !== 'none' && g.phase !== 'gameover') {
+        if (activeParticleKind === 'fireflies') {
+          const speedDrift = g.phase === 'playing' ? (g.speed - BASE_SPEED) * 0.14 : 0;
+          for (const p of g.particles) {
+            p.x += (p.vx * 0.45 - speedDrift + Math.cos(g.animTime * 1.4 + p.phase) * 6) * dt;
+            p.y += Math.sin(g.animTime * 2.2 + p.phase) * 8 * dt;
 
-          p.x += (baseVx * windFactor + sway) * dt;
-          p.y += p.vy * dt;
+            if (p.y < GROUND_Y - 48 || p.y > GROUND_Y - 3) {
+              p.y = GROUND_Y - 6 - Math.random() * 36;
+            }
+            if (p.x < -6) {
+              p.x = LOGIC_WIDTH + 4 + Math.random() * 14;
+              p.y = GROUND_Y - 6 - Math.random() * 36;
+            }
+          }
+        } else {
+          const windFactor = g.phase === 'playing' ? 1 + (g.speed - BASE_SPEED) * 0.004 : 0.75;
+          for (const p of g.particles) {
+            const baseVx =
+              activeParticleKind === 'snow'
+                ? p.vx * 0.45
+                : activeParticleKind === 'leaves'
+                  ? p.vx * 1.15
+                  : p.vx;
+            const sway =
+              activeParticleKind === 'snow'
+                ? Math.sin(g.animTime * 2.2 + p.phase) * 7
+                : activeParticleKind === 'leaves'
+                  ? Math.sin(g.animTime * 3.1 + p.phase) * 10
+                  : Math.sin(g.animTime * 2.4 + p.phase) * 5;
 
-          if (p.y > GROUND_Y + 2 || p.x < -6) {
-            if (Math.random() < 0.65) {
-              p.x = Math.random() * (LOGIC_WIDTH + 24);
-              p.y = -3 - Math.random() * 8;
-            } else {
-              p.x = LOGIC_WIDTH + 3 + Math.random() * 12;
-              p.y = Math.random() * (GROUND_Y * 0.7);
+            p.x += (baseVx * windFactor + sway) * dt;
+            p.y += p.vy * dt;
+
+            if (p.y > GROUND_Y + 2 || p.x < -6) {
+              if (Math.random() < 0.65) {
+                p.x = Math.random() * (LOGIC_WIDTH + 24);
+                p.y = -3 - Math.random() * 8;
+              } else {
+                p.x = LOGIC_WIDTH + 3 + Math.random() * 12;
+                p.y = Math.random() * (GROUND_Y * 0.7);
+              }
             }
           }
         }
@@ -843,19 +915,37 @@ export function EeveeRunnerGame({ onBackToForest, onEarnPesos }: EeveeRunnerGame
           }
 
           const nextSeasonStage = Math.floor(nextScore / SEASON_POINTS_STEP);
-          if (nextSeasonStage > g.seasonStage) {
+          const nextIsNight = Math.floor(nextScore / HALF_SEASON_STEP) % 2 === 1;
+          const seasonChanged = nextSeasonStage > g.seasonStage;
+          const nightChanged = nextIsNight !== g.isNight;
+
+          if (seasonChanged || nightChanged) {
             g.seasonStage = nextSeasonStage;
+            g.isNight = nextIsNight;
             g.seasonFlashTimer = SEASON_FLASH_DURATION;
-            const newSeason = SEASONS[nextSeasonStage % SEASONS.length];
-            const isNightNext = Math.floor(nextScore / CYCLE_POINTS_STEP) % 2 === 1;
-            setSeasonNotice(isNightNext ? newSeason.nightNoticeText : newSeason.noticeText);
+
+            const seasonIndex = nextSeasonStage % SEASONS.length;
+            const newSeason = SEASONS[seasonIndex];
+            const isNewYear =
+              seasonChanged &&
+              seasonIndex === 0 &&
+              Math.floor(nextScore / CYCLE_POINTS_STEP) >= 1;
+
+            const noticeText = isNewYear
+              ? '🎉 ¡Feliz Año Nuevo \\(ª·ª)/!'
+              : nextIsNight
+                ? newSeason.nightNoticeText
+                : newSeason.noticeText;
+            const noticeDuration = isNewYear ? NEW_YEAR_NOTICE_MS : SEASON_NOTICE_MS;
+
+            setSeasonNotice(noticeText);
             if (seasonNoticeTimerRef.current !== null) {
               window.clearTimeout(seasonNoticeTimerRef.current);
             }
             seasonNoticeTimerRef.current = window.setTimeout(() => {
               setSeasonNotice(null);
               seasonNoticeTimerRef.current = null;
-            }, SEASON_NOTICE_MS);
+            }, noticeDuration);
           }
         }
 
@@ -942,12 +1032,30 @@ export function EeveeRunnerGame({ onBackToForest, onEarnPesos }: EeveeRunnerGame
       // ===== Renderizado pixel art =====
       if (!ctx) return;
       const season = SEASONS[Math.floor(g.score / SEASON_POINTS_STEP) % SEASONS.length];
-      const isNight = Math.floor(g.score / CYCLE_POINTS_STEP) % 2 === 1;
+      const isNight = Math.floor(g.score / HALF_SEASON_STEP) % 2 === 1;
+
+      const farHillColor = isNight && season.nightFarHill ? season.nightFarHill : season.farHill;
+      const farTreeColor = isNight && season.nightFarTree ? season.nightFarTree : season.farTree;
+      const midPineColor = isNight && season.nightMidPine ? season.nightMidPine : season.midPine;
+      const midOakColor = isNight && season.nightMidOak ? season.nightMidOak : season.midOak;
+      const midOakAltColor =
+        isNight && season.nightMidOakAlt ? season.nightMidOakAlt : season.midOakAlt;
+      const grassTopColor = isNight && season.nightGrassTop ? season.nightGrassTop : season.grassTop;
+      const grassBodyColor =
+        isNight && season.nightGrassBody ? season.nightGrassBody : season.grassBody;
+      const grassShadeColor =
+        isNight && season.nightGrassShade ? season.nightGrassShade : season.grassShade;
+      const dirtBodyColor = isNight && season.nightDirtBody ? season.nightDirtBody : season.dirtBody;
+      const dirtTopColor = isNight && season.nightDirtTop ? season.nightDirtTop : season.dirtTop;
+      const pebbleDarkColor =
+        isNight && season.nightPebbleDark ? season.nightPebbleDark : season.pebbleDark;
+      const pebbleLightColor =
+        isNight && season.nightPebbleLight ? season.nightPebbleLight : season.pebbleLight;
 
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.imageSmoothingEnabled = false;
 
-      // Cielo estacional por bandas pixeladas (paleta nocturna cada 4 estaciones)
+      // Cielo estacional por bandas pixeladas (día/noche cada 500 puntos)
       ctx.fillStyle = isNight ? season.nightSkyTop : season.skyTop;
       ctx.fillRect(0, 0, LOGIC_WIDTH * RENDER_SCALE, 46 * RENDER_SCALE);
       ctx.fillStyle = isNight ? season.nightSkyMid : season.skyMid;
@@ -955,16 +1063,22 @@ export function EeveeRunnerGame({ onBackToForest, onEarnPesos }: EeveeRunnerGame
       ctx.fillStyle = isNight ? season.nightSkyLow : season.skyLow;
       ctx.fillRect(0, 92 * RENDER_SCALE, LOGIC_WIDTH * RENDER_SCALE, 44 * RENDER_SCALE);
 
+      // Toque cálido dorado en el horizonte durante Verano Día
+      if (season.id === 'summer' && !isNight) {
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(0, 118 * RENDER_SCALE, LOGIC_WIDTH * RENDER_SCALE, 18 * RENDER_SCALE);
+      }
+
       ctx.setTransform(RENDER_SCALE, 0, 0, RENDER_SCALE, 0, 0);
 
       // Capa lejana de arbolitos y colinas (parallax 0.25x)
       const farOffset = Math.floor(g.distance * 0.25) % 72;
       for (let rx = -farOffset - 72; rx < LOGIC_WIDTH + 72; rx += 72) {
-        ctx.fillStyle = season.farHill;
+        ctx.fillStyle = farHillColor;
         ctx.fillRect(rx, GROUND_Y - 16, 44, 16);
         ctx.fillRect(rx + 8, GROUND_Y - 22, 28, 6);
         ctx.fillRect(rx + 42, GROUND_Y - 12, 30, 12);
-        ctx.fillStyle = season.farTree;
+        ctx.fillStyle = farTreeColor;
         ctx.fillRect(rx + 50, GROUND_Y - 26, 10, 14);
         ctx.fillRect(rx + 52, GROUND_Y - 31, 6, 5);
         if (season.snowyCanopy) {
@@ -978,60 +1092,86 @@ export function EeveeRunnerGame({ onBackToForest, onEarnPesos }: EeveeRunnerGame
       // Capa media de siluetas de árboles del claro (parallax 0.45x)
       const midOffset = Math.floor(g.distance * 0.45) % 88;
       for (let mx = -midOffset - 88; mx < LOGIC_WIDTH + 88; mx += 88) {
-        // Pino lejano
-        ctx.fillStyle = season.midPine;
-        ctx.fillRect(mx + 12, GROUND_Y - 22, 16, 22);
-        ctx.fillRect(mx + 15, GROUND_Y - 29, 10, 7);
-        ctx.fillRect(mx + 18, GROUND_Y - 34, 4, 5);
-        // Roble lejano (alterna tonos cálidos en otoño)
-        const useAltOak = Math.abs(Math.round((mx + midOffset) / 88)) % 2 === 1;
-        ctx.fillStyle = useAltOak ? season.midOakAlt : season.midOak;
-        ctx.fillRect(mx + 50, GROUND_Y - 20, 22, 20);
-        ctx.fillRect(mx + 54, GROUND_Y - 25, 14, 5);
+        if (season.id === 'summer') {
+          // Palmera tropical y follaje esmeralda para diferenciar Verano
+          ctx.fillStyle = isNight ? '#451a03' : '#92400e';
+          ctx.fillRect(mx + 16, GROUND_Y - 12, 3, 12);
+          ctx.fillRect(mx + 17, GROUND_Y - 22, 3, 10);
+          ctx.fillRect(mx + 18, GROUND_Y - 30, 3, 8);
+          ctx.fillStyle = midPineColor;
+          ctx.fillRect(mx + 8, GROUND_Y - 31, 10, 3);
+          ctx.fillRect(mx + 6, GROUND_Y - 28, 5, 2);
+          ctx.fillRect(mx + 21, GROUND_Y - 31, 10, 3);
+          ctx.fillRect(mx + 28, GROUND_Y - 28, 5, 2);
+          ctx.fillStyle = midOakColor;
+          ctx.fillRect(mx + 12, GROUND_Y - 34, 15, 3);
+          ctx.fillRect(mx + 15, GROUND_Y - 36, 9, 2);
 
-        if (season.snowyCanopy) {
-          ctx.fillStyle = '#f8fafc';
-          ctx.fillRect(mx + 18, GROUND_Y - 34, 4, 2);
-          ctx.fillRect(mx + 15, GROUND_Y - 29, 10, 2);
-          ctx.fillRect(mx + 12, GROUND_Y - 22, 16, 2);
-          ctx.fillRect(mx + 54, GROUND_Y - 25, 14, 2);
-          ctx.fillRect(mx + 50, GROUND_Y - 20, 22, 2);
+          // Segunda palmera más baja o arbusto esmeralda
+          ctx.fillStyle = isNight ? '#451a03' : '#92400e';
+          ctx.fillRect(mx + 60, GROUND_Y - 10, 3, 10);
+          ctx.fillRect(mx + 59, GROUND_Y - 20, 3, 10);
+          ctx.fillStyle = midOakAltColor;
+          ctx.fillRect(mx + 51, GROUND_Y - 22, 9, 3);
+          ctx.fillRect(mx + 61, GROUND_Y - 22, 9, 3);
+          ctx.fillRect(mx + 54, GROUND_Y - 25, 13, 3);
+        } else {
+          // Pino lejano
+          ctx.fillStyle = midPineColor;
+          ctx.fillRect(mx + 12, GROUND_Y - 22, 16, 22);
+          ctx.fillRect(mx + 15, GROUND_Y - 29, 10, 7);
+          ctx.fillRect(mx + 18, GROUND_Y - 34, 4, 5);
+          // Roble lejano (alterna tonos cálidos en otoño)
+          const useAltOak = Math.abs(Math.round((mx + midOffset) / 88)) % 2 === 1;
+          ctx.fillStyle = useAltOak ? midOakAltColor : midOakColor;
+          ctx.fillRect(mx + 50, GROUND_Y - 20, 22, 20);
+          ctx.fillRect(mx + 54, GROUND_Y - 25, 14, 5);
+
+          if (season.snowyCanopy) {
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(mx + 18, GROUND_Y - 34, 4, 2);
+            ctx.fillRect(mx + 15, GROUND_Y - 29, 10, 2);
+            ctx.fillRect(mx + 12, GROUND_Y - 22, 16, 2);
+            ctx.fillRect(mx + 54, GROUND_Y - 25, 14, 2);
+            ctx.fillRect(mx + 50, GROUND_Y - 20, 22, 2);
+          }
         }
       }
 
       // Suelo: borde de hierba o nieve y sendero en scroll continuo
-      ctx.fillStyle = season.grassBody;
+      ctx.fillStyle = grassBodyColor;
       ctx.fillRect(0, GROUND_Y, LOGIC_WIDTH, 6);
-      ctx.fillStyle = season.grassTop;
+      ctx.fillStyle = grassTopColor;
       ctx.fillRect(0, GROUND_Y, LOGIC_WIDTH, 2);
 
       const groundOffset = Math.floor(g.distance) % 24;
       for (let gx = -groundOffset; gx < LOGIC_WIDTH + 24; gx += 24) {
-        ctx.fillStyle = season.grassTop;
+        ctx.fillStyle = grassTopColor;
         ctx.fillRect(gx + 3, GROUND_Y - 1, 2, 1);
         ctx.fillRect(gx + 15, GROUND_Y - 1, 1, 1);
-        ctx.fillStyle = season.grassShade;
+        ctx.fillStyle = grassShadeColor;
         ctx.fillRect(gx + 9, GROUND_Y + 3, 4, 2);
       }
 
-      ctx.fillStyle = season.dirtBody;
+      ctx.fillStyle = dirtBodyColor;
       ctx.fillRect(0, GROUND_Y + 6, LOGIC_WIDTH, LOGIC_HEIGHT - GROUND_Y - 6);
-      ctx.fillStyle = season.dirtTop;
+      ctx.fillStyle = dirtTopColor;
       ctx.fillRect(0, GROUND_Y + 6, LOGIC_WIDTH, 2);
 
       const pebbleOffset = Math.floor(g.distance) % 48;
       for (let px = -pebbleOffset; px < LOGIC_WIDTH + 48; px += 48) {
-        ctx.fillStyle = season.pebbleDark;
+        ctx.fillStyle = pebbleDarkColor;
         ctx.fillRect(px + 6, GROUND_Y + 12, 4, 2);
         ctx.fillRect(px + 28, GROUND_Y + 19, 5, 2);
-        ctx.fillStyle = season.pebbleLight;
+        ctx.fillStyle = pebbleLightColor;
         ctx.fillRect(px + 18, GROUND_Y + 15, 3, 1);
         ctx.fillRect(px + 38, GROUND_Y + 24, 2, 2);
       }
 
       // Velo nocturno ligero sobre fondo, árboles y suelo antes de obstáculos y Eevee
       if (isNight) {
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
+        ctx.fillStyle =
+          season.id === 'summer' ? 'rgba(15, 12, 41, 0.2)' : 'rgba(15, 23, 42, 0.28)';
         ctx.fillRect(0, 0, LOGIC_WIDTH, LOGIC_HEIGHT);
       }
 
@@ -1070,6 +1210,21 @@ export function EeveeRunnerGame({ onBackToForest, onEarnPesos }: EeveeRunnerGame
         const celY = Math.round(25 - celSize / 2);
         ctx.fillStyle = season.celestialGlow;
         ctx.fillRect(celX - 3, celY - 3, celSize + 6, celSize + 6);
+        if (season.id === 'summer') {
+          // Rayos dorados pixel art alrededor del sol intenso de verano
+          const rayPulse = Math.floor(g.animTime * 2.5) % 2 === 0;
+          const rayLen = rayPulse ? 6 : 4;
+          ctx.fillStyle = '#fde047';
+          ctx.fillRect(316, celY - rayLen - 1, 2, rayLen);
+          ctx.fillRect(316, celY + celSize + 1, 2, rayLen);
+          ctx.fillRect(celX - rayLen - 1, 24, rayLen, 2);
+          ctx.fillRect(celX + celSize + 1, 24, rayLen, 2);
+          ctx.fillStyle = '#fef08a';
+          ctx.fillRect(celX - 4, celY - 4, 3, 3);
+          ctx.fillRect(celX + celSize + 1, celY - 4, 3, 3);
+          ctx.fillRect(celX - 4, celY + celSize + 1, 3, 3);
+          ctx.fillRect(celX + celSize + 1, celY + celSize + 1, 3, 3);
+        }
         ctx.fillStyle = season.celestialOuter;
         ctx.fillRect(celX, celY, celSize, celSize);
         ctx.fillStyle = season.celestialInner;
@@ -1129,20 +1284,40 @@ export function EeveeRunnerGame({ onBackToForest, onEarnPesos }: EeveeRunnerGame
         ctx.restore();
       }
 
-      // Partículas ambientales sutiles (pétalos, hojas o copos de nieve)
-      if (season.particleKind !== 'none') {
+      // Partículas ambientales sutiles (pétalos, hojas, copos o luciérnagas nocturnas)
+      const renderParticleKind =
+        isNight && season.nightParticleKind ? season.nightParticleKind : season.particleKind;
+      if (renderParticleKind !== 'none') {
         ctx.setTransform(RENDER_SCALE, 0, 0, RENDER_SCALE, 0, 0);
-        const colors = season.particleColors;
+        const colors =
+          isNight && season.nightParticleColors
+            ? season.nightParticleColors
+            : season.particleColors;
         for (const p of g.particles) {
-          ctx.fillStyle = colors[p.colorIdx % colors.length];
           const rx = Math.round(p.x);
           const ry = Math.round(p.y);
-          if (season.particleKind === 'leaves') {
-            ctx.fillRect(rx, ry, p.size + 1, p.size);
-          } else if (season.particleKind === 'petals') {
-            ctx.fillRect(rx, ry, p.size + 1, 1);
+          if (renderParticleKind === 'fireflies') {
+            const blink = Math.sin(g.animTime * 3.8 + p.phase * 2.1);
+            if (blink > 0.25) {
+              ctx.fillStyle = 'rgba(254, 240, 138, 0.26)';
+              ctx.fillRect(rx - 1, ry - 1, 3, 3);
+            }
+            if (blink > -0.35) {
+              ctx.fillStyle = colors[p.colorIdx % colors.length];
+              ctx.fillRect(rx, ry, p.size > 1 ? 2 : 1, 1);
+            } else {
+              ctx.fillStyle = 'rgba(190, 242, 100, 0.35)';
+              ctx.fillRect(rx, ry, 1, 1);
+            }
           } else {
-            ctx.fillRect(rx, ry, p.size, p.size);
+            ctx.fillStyle = colors[p.colorIdx % colors.length];
+            if (renderParticleKind === 'leaves') {
+              ctx.fillRect(rx, ry, p.size + 1, p.size);
+            } else if (renderParticleKind === 'petals') {
+              ctx.fillRect(rx, ry, p.size + 1, 1);
+            } else {
+              ctx.fillRect(rx, ry, p.size, p.size);
+            }
           }
         }
       }
@@ -1171,7 +1346,7 @@ export function EeveeRunnerGame({ onBackToForest, onEarnPesos }: EeveeRunnerGame
   }, [resetRun, triggerJumpOrStart]);
 
   const currentSeason = SEASONS[Math.floor(scoreUi / SEASON_POINTS_STEP) % SEASONS.length];
-  const isNightUi = Math.floor(scoreUi / CYCLE_POINTS_STEP) % 2 === 1;
+  const isNightUi = Math.floor(scoreUi / HALF_SEASON_STEP) % 2 === 1;
   const seasonHudLabel = isNightUi ? `🌙 ${currentSeason.label} (Noche)` : currentSeason.label;
 
   return (
@@ -1186,7 +1361,7 @@ export function EeveeRunnerGame({ onBackToForest, onEarnPesos }: EeveeRunnerGame
           </span>
           <span
             className={`stat-pill eevee-runner-season is-season-${currentSeason.id}`}
-            title="La estación cambia cada 1000 puntos y el ciclo día/noche cada 4000"
+            title="La estación cambia cada 1000 puntos y el ciclo día/noche cada 500"
           >
             {seasonHudLabel}
           </span>
