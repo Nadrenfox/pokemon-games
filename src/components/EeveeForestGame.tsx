@@ -509,14 +509,9 @@ export function EeveeForestGame({ onBack, onEarnPesos }: EeveeForestGameProps) {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [rewardToast, setRewardToast] = useState<string | null>(null);
   const [isGigamax, setIsGigamax] = useState(false);
-  const anniversaryShownRef = useRef(false);
 
-  // Mensaje temporal de aniversario al entrar al modo Bosque (una sola vez por entrada)
+  // Detiene el audio de Gigamax al salir del Claro
   useEffect(() => {
-    if (activeView === 'forest' && !anniversaryShownRef.current) {
-      anniversaryShownRef.current = true;
-      startZoruaSpeech(ANNIVERSARY_MESSAGE, 8.5);
-    }
     return () => {
       if (activeView === 'forest') {
         stopActiveGigamaxAudio();
@@ -749,6 +744,10 @@ export function EeveeForestGame({ onBack, onEarnPesos }: EeveeForestGameProps) {
 
   function handleChooseTalk() {
     startZoruaSpeech('The game', ZORUA_TALK_DURATION);
+  }
+
+  function handleChooseSecretMessage() {
+    startZoruaSpeech(ANNIVERSARY_MESSAGE, 8.5);
   }
 
   function handleChooseHideAndSeek() {
@@ -1033,7 +1032,7 @@ export function EeveeForestGame({ onBack, onEarnPesos }: EeveeForestGameProps) {
         return;
       }
 
-      if (e.code === 'KeyJ' && !e.repeat) {
+      if ((e.code === 'KeyJ' || e.code === 'KeyG') && !e.repeat) {
         e.preventDefault();
         handleToggleGigamax();
         return;
@@ -1666,7 +1665,7 @@ export function EeveeForestGame({ onBack, onEarnPesos }: EeveeForestGameProps) {
               className={`retro-btn btn-gmax ${isGigamax ? 'is-active' : ''}`}
               onClick={handleToggleGigamax}
               aria-pressed={isGigamax}
-              title={isGigamax ? 'Volver a Eevee normal (J)' : 'Transformar a Eevee Gigamax (J)'}
+              title={isGigamax ? 'Volver a Eevee normal (G / J)' : 'Transformar a Eevee Gigamax (G / J)'}
             >
               {isGigamax ? 'Eevee normal' : '✨ Gigamax'}
             </button>
@@ -1769,6 +1768,13 @@ export function EeveeForestGame({ onBack, onEarnPesos }: EeveeForestGameProps) {
                     onClick={handleChooseRunner}
                   >
                     Carrera de saltos
+                  </button>
+                  <button
+                    type="button"
+                    className="retro-btn btn-secondary zorua-menu-btn"
+                    onClick={handleChooseSecretMessage}
+                  >
+                    ????
                   </button>
                 </div>
               </div>
