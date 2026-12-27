@@ -1319,6 +1319,77 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.eevee-runner-season {
+  transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+}
+
+.eevee-runner-season.is-season-spring {
+  background: #fce7f3;
+  color: #831843;
+}
+
+.eevee-runner-season.is-season-summer {
+  background: #fef08a;
+  color: #713f12;
+}
+
+.eevee-runner-season.is-season-autumn {
+  background: #ffedd5;
+  color: #7c2d12;
+}
+
+.eevee-runner-season.is-season-winter {
+  background: #e0f2fe;
+  color: #0c4a6e;
+}
+
+.eevee-runner-season-toast {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 14;
+  pointer-events: none;
+  padding: 4px 12px;
+  font-size: 0.84rem;
+  font-weight: 900;
+  border: 2.5px solid var(--border-black);
+  border-radius: 999px;
+  box-shadow: 2px 2px 0 rgba(17, 17, 17, 0.55);
+  animation: seasonBannerPop 0.24s ease-out;
+}
+
+.eevee-runner-season-toast.is-season-spring {
+  background: #fce7f3;
+  color: #831843;
+}
+
+.eevee-runner-season-toast.is-season-summer {
+  background: #fef08a;
+  color: #713f12;
+}
+
+.eevee-runner-season-toast.is-season-autumn {
+  background: #ffedd5;
+  color: #7c2d12;
+}
+
+.eevee-runner-season-toast.is-season-winter {
+  background: #e0f2fe;
+  color: #0c4a6e;
+}
+
+@keyframes seasonBannerPop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -8px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
 .eevee-runner-actions {
   display: flex;
   flex-wrap: wrap;
@@ -3732,6 +3803,30 @@ body {
   background: #2a220c;
   color: #fef08a;
   border-color: #ca8a04;
+}
+
+[data-theme="dark"] .eevee-runner-season.is-season-spring {
+  background: #500724;
+  color: #fbcfe8;
+  border-color: #f472b6;
+}
+
+[data-theme="dark"] .eevee-runner-season.is-season-summer {
+  background: #422006;
+  color: #fef08a;
+  border-color: #eab308;
+}
+
+[data-theme="dark"] .eevee-runner-season.is-season-autumn {
+  background: #431407;
+  color: #fed7aa;
+  border-color: #fb923c;
+}
+
+[data-theme="dark"] .eevee-runner-season.is-season-winter {
+  background: #0c4a6e;
+  color: #e0f2fe;
+  border-color: #38bdf8;
 }
 
 [data-theme="dark"] .eevee-runner-card {
