@@ -1467,7 +1467,7 @@ export function EeveeRunnerGame({ onBackToForest, onEarnPesos }: EeveeRunnerGame
 
       // Obstáculos (rocas y arbustos dibujados directo para compatibilidad total con Brave/móvil)
       for (const obs of g.obstacles) {
-        drawRunnerObstacle(ctx, obs.kind, Math.round(obs.x), GROUND_Y - obs.h, season);
+        drawRunnerObstacle(ctx, obs.kind, Math.round(obs.x), GROUND_Y - obs.h + 1, season);
       }
 
       // Sombra de Eevee (se encoge al saltar)
