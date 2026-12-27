@@ -38,6 +38,26 @@ interface AmbientParticle {
   colorIdx: number;
 }
 
+interface FireworkParticle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  maxLife: number;
+  color: string;
+}
+
+interface FireworkRocket {
+  x: number;
+  y: number;
+  vy: number;
+  targetY: number;
+  color: string;
+  exploded: boolean;
+  sparks: FireworkParticle[];
+}
+
 interface SeasonPalette {
   id: SeasonId;
   label: string;
@@ -109,6 +129,18 @@ const CYCLE_POINTS_STEP = SEASON_POINTS_STEP * 4;
 const SEASON_FLASH_DURATION = 0.35;
 const SEASON_NOTICE_MS = 2200;
 const NEW_YEAR_NOTICE_MS = 3000;
+const NEW_YEAR_FIREWORKS_DURATION = 5.5;
+const DEFAULT_PARTICLE_COUNT = 24;
+const SPRING_PETAL_COUNT = 36;
+const FIREWORK_COLORS = [
+  '#fde047',
+  '#f472b6',
+  '#38bdf8',
+  '#a78bfa',
+  '#34d399',
+  '#fb7185',
+  '#fef08a',
+] as const;
 
 const SEASONS: readonly SeasonPalette[] = [
   {
@@ -209,7 +241,8 @@ const SEASONS: readonly SeasonPalette[] = [
     shadowColor: 'rgba(20, 40, 20, 0.32)',
     flashColor: '253, 224, 238',
     particleKind: 'petals',
-    particleColors: ['#f9a8d4', '#fbcfe8', '#f472b6'],
+    particleColors: ['#f9a8d4', '#fbcfe8', '#f472b6', '#fce7f3'],
+    nightParticleColors: ['#d88eb5', '#e8b6d0', '#bd6694'],
   },
   {
     id: 'summer',
@@ -280,50 +313,50 @@ const SEASONS: readonly SeasonPalette[] = [
     label: '🍂 Otoño',
     noticeText: '🍂 ¡Otoño!',
     nightNoticeText: '🌙 ¡Otoño · Noche!',
-    skyTop: '#fb923c',
-    skyMid: '#fdba74',
-    skyLow: '#ffedd5',
+    skyTop: '#9ca8b8',
+    skyMid: '#dcc9b8',
+    skyLow: '#e8d8c5',
     nightSkyTop: '#0f1024',
     nightSkyMid: '#1e1b3a',
     nightSkyLow: '#312b54',
-    cloudShadow: '#fed7aa',
-    cloudBody: '#fff7ed',
+    cloudShadow: '#d8c5b4',
+    cloudBody: '#f7efe6',
     nightCloudShadow: '#33294a',
     nightCloudBody: '#475569',
-    celestialGlow: 'rgba(249, 115, 22, 0.45)',
-    celestialOuter: '#f97316',
-    celestialInner: '#fdba74',
+    celestialGlow: 'rgba(217, 155, 102, 0.34)',
+    celestialOuter: '#d99b66',
+    celestialInner: '#edd3b4',
     celestialSize: 17,
     showStars: false,
-    farHill: '#d97706',
-    farTree: '#b45309',
-    midPine: '#9a3412',
-    midOak: '#c2410c',
-    midOakAlt: '#dc2626',
+    farHill: '#6b7454',
+    farTree: '#566145',
+    midPine: '#566145',
+    midOak: '#9c7f52',
+    midOakAlt: '#8a5240',
     snowyCanopy: false,
-    grassTop: '#eab308',
-    grassBody: '#ca8a04',
-    grassShade: '#a16207',
-    dirtBody: '#b46246',
-    dirtTop: '#964b32',
-    pebbleDark: '#7c3923',
-    pebbleLight: '#d18466',
+    grassTop: '#9c9264',
+    grassBody: '#8a8255',
+    grassShade: '#6e6742',
+    dirtBody: '#a88463',
+    dirtTop: '#8f6c4e',
+    pebbleDark: '#78583e',
+    pebbleLight: '#bfa080',
     rockOutline: '#0f172a',
     rockShadow: '#334155',
     rockBody: '#64748b',
     rockLight: '#94a3b8',
     rockHighlight: '#e2e8f0',
-    bushOutline: '#271004',
-    bushDark: '#7c2d12',
-    bushMid: '#d97706',
-    bushLight: '#f59e0b',
-    berryMain: '#dc2626',
-    berryHighlight: '#fef08a',
+    bushOutline: '#241811',
+    bushDark: '#5b5638',
+    bushMid: '#8c7246',
+    bushLight: '#b59259',
+    berryMain: '#9e473b',
+    berryHighlight: '#d9b59c',
     snowCapOnBush: false,
-    shadowColor: 'rgba(40, 18, 8, 0.34)',
-    flashColor: '253, 186, 116',
+    shadowColor: 'rgba(40, 24, 14, 0.32)',
+    flashColor: '220, 201, 184',
     particleKind: 'leaves',
-    particleColors: ['#f97316', '#f59e0b', '#dc2626', '#fbbf24'],
+    particleColors: ['#b58b52', '#9c624c', '#827b4e', '#c9a66b'],
   },
 ];
 
@@ -554,6 +587,40 @@ const OBSTACLE_SIZES: Record<ObstacleKind, { w: number; h: number }> = {
   'bush-wide': { w: 30, h: 20 },
 };
 
+/** Dibuja una florecita pixel art de primavera sobre la hierba o el borde del sendero. */
+function drawSpringFlower(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  petalColor: string,
+  centerColor: string,
+  withStem = false
+) {
+  if (withStem) {
+    ctx.fillStyle = '#3b883d';
+    ctx.fillRect(x, y + 1, 1, 2);
+  }
+  ctx.fillStyle = petalColor;
+  ctx.fillRect(x, y - 1, 1, 1);
+  ctx.fillRect(x - 1, y, 3, 1);
+  ctx.fillRect(x, y + 1, 1, 1);
+  ctx.fillStyle = centerColor;
+  ctx.fillRect(x, y, 1, 1);
+}
+
+/** Genera un cohete de fuego artificial pixel art en el cielo. */
+function createFireworkRocket(logicWidth: number, groundY: number): FireworkRocket {
+  return {
+    x: 32 + Math.random() * (logicWidth - 64),
+    y: groundY - 18,
+    vy: -(88 + Math.random() * 34),
+    targetY: 18 + Math.random() * 44,
+    color: FIREWORK_COLORS[Math.floor(Math.random() * FIREWORK_COLORS.length)],
+    exploded: false,
+    sparks: [],
+  };
+}
+
 /** Dibuja una nube pixelada en el cielo adaptada al ciclo día/noche y estación. */
 function drawPixelCloud(
   ctx: CanvasRenderingContext2D,
@@ -684,7 +751,10 @@ export function EeveeRunnerGame({ onBackToForest, onEarnPesos }: EeveeRunnerGame
       { x: 158, y: 36, w: 32, speedFactor: 0.13 },
       { x: 286, y: 20, w: 22, speedFactor: 0.19 },
     ] as Cloud[],
-    particles: createAmbientParticles(24, LOGIC_WIDTH, GROUND_Y),
+    particles: createAmbientParticles(SPRING_PETAL_COUNT, LOGIC_WIDTH, GROUND_Y),
+    fireworksTimer: 0,
+    fireworkSpawnTimer: 0,
+    fireworks: [] as FireworkRocket[],
   });
 
   const resetRun = useCallback((startImmediately: boolean) => {
@@ -707,6 +777,9 @@ export function EeveeRunnerGame({ onBackToForest, onEarnPesos }: EeveeRunnerGame
     g.jumpBufferUntil = 0;
     g.obstacles = [];
     g.nextSpawnDist = 155;
+    g.fireworksTimer = 0;
+    g.fireworkSpawnTimer = 0;
+    g.fireworks = [];
 
     setPhase(g.phase);
     setScoreUi(0);
@@ -848,9 +921,15 @@ export function EeveeRunnerGame({ onBackToForest, onEarnPesos }: EeveeRunnerGame
 
       // Partículas ambientales según la estación y ciclo día/noche activo
       if (activeParticleKind !== 'none' && g.phase !== 'gameover') {
+        const activeParticleCount =
+          activeParticleKind === 'petals'
+            ? g.particles.length
+            : Math.min(DEFAULT_PARTICLE_COUNT, g.particles.length);
+
         if (activeParticleKind === 'fireflies') {
           const speedDrift = g.phase === 'playing' ? (g.speed - BASE_SPEED) * 0.14 : 0;
-          for (const p of g.particles) {
+          for (let i = 0; i < activeParticleCount; i++) {
+            const p = g.particles[i];
             p.x += (p.vx * 0.45 - speedDrift + Math.cos(g.animTime * 1.4 + p.phase) * 6) * dt;
             p.y += Math.sin(g.animTime * 2.2 + p.phase) * 8 * dt;
 
@@ -864,7 +943,8 @@ export function EeveeRunnerGame({ onBackToForest, onEarnPesos }: EeveeRunnerGame
           }
         } else {
           const windFactor = g.phase === 'playing' ? 1 + (g.speed - BASE_SPEED) * 0.004 : 0.75;
-          for (const p of g.particles) {
+          for (let i = 0; i < activeParticleCount; i++) {
+            const p = g.particles[i];
             const baseVx =
               activeParticleKind === 'snow'
                 ? p.vx * 0.45
@@ -892,6 +972,66 @@ export function EeveeRunnerGame({ onBackToForest, onEarnPesos }: EeveeRunnerGame
             }
           }
         }
+      }
+
+      // Fuegos artificiales de Año Nuevo (suben y estallan suavemente en el cielo)
+      if (g.fireworksTimer > 0 && g.phase === 'playing') {
+        g.fireworksTimer = Math.max(0, g.fireworksTimer - dt);
+        g.fireworkSpawnTimer -= dt;
+        if (g.fireworkSpawnTimer <= 0) {
+          g.fireworks.push(createFireworkRocket(LOGIC_WIDTH, GROUND_Y));
+          g.fireworkSpawnTimer = 0.36 + Math.random() * 0.28;
+        }
+      }
+
+      if (g.fireworks.length > 0) {
+        const activeRockets: FireworkRocket[] = [];
+        for (const rocket of g.fireworks) {
+          if (!rocket.exploded) {
+            rocket.y += rocket.vy * dt;
+            if (rocket.y <= rocket.targetY) {
+              rocket.exploded = true;
+              const sparkCount = 14 + Math.floor(Math.random() * 5);
+              const colorIdx = FIREWORK_COLORS.indexOf(
+                rocket.color as (typeof FIREWORK_COLORS)[number]
+              );
+              const accentColor =
+                FIREWORK_COLORS[(Math.max(0, colorIdx) + 2) % FIREWORK_COLORS.length];
+              for (let i = 0; i < sparkCount; i++) {
+                const angle = (Math.PI * 2 * i) / sparkCount + (Math.random() - 0.5) * 0.25;
+                const speed = 26 + Math.random() * 28;
+                const maxLife = 0.75 + Math.random() * 0.4;
+                rocket.sparks.push({
+                  x: rocket.x,
+                  y: rocket.y,
+                  vx: Math.cos(angle) * speed,
+                  vy: Math.sin(angle) * speed,
+                  life: maxLife,
+                  maxLife,
+                  color: i % 3 === 0 ? accentColor : rocket.color,
+                });
+              }
+            }
+          } else {
+            const aliveSparks: FireworkParticle[] = [];
+            for (const spark of rocket.sparks) {
+              spark.x += spark.vx * dt;
+              spark.y += spark.vy * dt;
+              spark.vx *= 0.96;
+              spark.vy += 26 * dt;
+              spark.life -= dt;
+              if (spark.life > 0) {
+                aliveSparks.push(spark);
+              }
+            }
+            rocket.sparks = aliveSparks;
+          }
+
+          if (!rocket.exploded || rocket.sparks.length > 0) {
+            activeRockets.push(rocket);
+          }
+        }
+        g.fireworks = activeRockets;
       }
 
       if (g.phase === 'playing') {
@@ -930,6 +1070,15 @@ export function EeveeRunnerGame({ onBackToForest, onEarnPesos }: EeveeRunnerGame
               seasonChanged &&
               seasonIndex === 0 &&
               Math.floor(nextScore / CYCLE_POINTS_STEP) >= 1;
+
+            if (isNewYear) {
+              g.fireworksTimer = NEW_YEAR_FIREWORKS_DURATION;
+              g.fireworkSpawnTimer = 0.25;
+              g.fireworks.push(
+                createFireworkRocket(LOGIC_WIDTH, GROUND_Y),
+                createFireworkRocket(LOGIC_WIDTH, GROUND_Y)
+              );
+            }
 
             const noticeText = isNewYear
               ? '🎉 ¡Feliz Año Nuevo \\(ª·ª)/!'
@@ -1071,26 +1220,65 @@ export function EeveeRunnerGame({ onBackToForest, onEarnPesos }: EeveeRunnerGame
 
       ctx.setTransform(RENDER_SCALE, 0, 0, RENDER_SCALE, 0, 0);
 
+      // Fuegos artificiales pixel art en el fondo del cielo durante Año Nuevo
+      if (g.fireworks.length > 0) {
+        for (const rocket of g.fireworks) {
+          if (!rocket.exploded) {
+            const rx = Math.round(rocket.x);
+            const ry = Math.round(rocket.y);
+            ctx.fillStyle = rocket.color;
+            ctx.fillRect(rx, ry, 2, 3);
+            ctx.fillStyle = '#fef08a';
+            ctx.fillRect(rx, ry + 3, 1, 2);
+          } else {
+            for (const spark of rocket.sparks) {
+              const ratio = spark.life / spark.maxLife;
+              ctx.globalAlpha = Math.min(1, ratio * 1.4);
+              ctx.fillStyle = spark.color;
+              const size = ratio > 0.45 ? 2 : 1;
+              ctx.fillRect(Math.round(spark.x), Math.round(spark.y), size, size);
+            }
+            ctx.globalAlpha = 1;
+          }
+        }
+      }
+
       // Capa lejana de arbolitos y colinas (parallax 0.25x)
-      const farOffset = Math.floor(g.distance * 0.25) % 72;
+      const farStep = Math.floor(g.distance * 0.25);
+      const farOffset = farStep % 72;
       for (let rx = -farOffset - 72; rx < LOGIC_WIDTH + 72; rx += 72) {
         ctx.fillStyle = farHillColor;
         ctx.fillRect(rx, GROUND_Y - 16, 44, 16);
         ctx.fillRect(rx + 8, GROUND_Y - 22, 28, 6);
         ctx.fillRect(rx + 42, GROUND_Y - 12, 30, 12);
-        ctx.fillStyle = farTreeColor;
-        ctx.fillRect(rx + 50, GROUND_Y - 26, 10, 14);
-        ctx.fillRect(rx + 52, GROUND_Y - 31, 6, 5);
-        if (season.snowyCanopy) {
-          ctx.fillStyle = '#f8fafc';
-          ctx.fillRect(rx + 8, GROUND_Y - 22, 28, 2);
-          ctx.fillRect(rx + 52, GROUND_Y - 31, 6, 2);
-          ctx.fillRect(rx + 50, GROUND_Y - 26, 10, 2);
+
+        const farTreeIdx = Math.abs(Math.round((rx + farStep) / 72));
+        if (season.id === 'spring' && farTreeIdx % 2 === 1) {
+          // Cerezo lejano en Primavera (adaptado a tonos apagados de noche)
+          ctx.fillStyle = isNight ? '#4a2c23' : '#78493a';
+          ctx.fillRect(rx + 54, GROUND_Y - 16, 2, 4);
+          ctx.fillStyle = isNight ? '#8c4e6b' : '#f472b6';
+          ctx.fillRect(rx + 49, GROUND_Y - 25, 12, 9);
+          ctx.fillStyle = isNight ? '#a36483' : '#f9a8d4';
+          ctx.fillRect(rx + 50, GROUND_Y - 29, 10, 8);
+          ctx.fillStyle = isNight ? '#bc819f' : '#fbcfe8';
+          ctx.fillRect(rx + 52, GROUND_Y - 31, 6, 4);
+        } else {
+          ctx.fillStyle = farTreeColor;
+          ctx.fillRect(rx + 50, GROUND_Y - 26, 10, 14);
+          ctx.fillRect(rx + 52, GROUND_Y - 31, 6, 5);
+          if (season.snowyCanopy) {
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(rx + 8, GROUND_Y - 22, 28, 2);
+            ctx.fillRect(rx + 52, GROUND_Y - 31, 6, 2);
+            ctx.fillRect(rx + 50, GROUND_Y - 26, 10, 2);
+          }
         }
       }
 
       // Capa media de siluetas de árboles del claro (parallax 0.45x)
-      const midOffset = Math.floor(g.distance * 0.45) % 88;
+      const midStep = Math.floor(g.distance * 0.45);
+      const midOffset = midStep % 88;
       for (let mx = -midOffset - 88; mx < LOGIC_WIDTH + 88; mx += 88) {
         if (season.id === 'summer') {
           // Palmera tropical y follaje esmeralda para diferenciar Verano
@@ -1121,19 +1309,43 @@ export function EeveeRunnerGame({ onBackToForest, onEarnPesos }: EeveeRunnerGame
           ctx.fillRect(mx + 12, GROUND_Y - 22, 16, 22);
           ctx.fillRect(mx + 15, GROUND_Y - 29, 10, 7);
           ctx.fillRect(mx + 18, GROUND_Y - 34, 4, 5);
-          // Roble lejano (alterna tonos cálidos en otoño)
-          const useAltOak = Math.abs(Math.round((mx + midOffset) / 88)) % 2 === 1;
-          ctx.fillStyle = useAltOak ? midOakAltColor : midOakColor;
-          ctx.fillRect(mx + 50, GROUND_Y - 20, 22, 20);
-          ctx.fillRect(mx + 54, GROUND_Y - 25, 14, 5);
 
-          if (season.snowyCanopy) {
-            ctx.fillStyle = '#f8fafc';
-            ctx.fillRect(mx + 18, GROUND_Y - 34, 4, 2);
-            ctx.fillRect(mx + 15, GROUND_Y - 29, 10, 2);
-            ctx.fillRect(mx + 12, GROUND_Y - 22, 16, 2);
-            ctx.fillRect(mx + 54, GROUND_Y - 25, 14, 2);
-            ctx.fillRect(mx + 50, GROUND_Y - 20, 22, 2);
+          const midTreeIdx = Math.abs(Math.round((mx + midStep) / 88));
+          if (season.id === 'spring') {
+            // Cerezo rosado en Primavera (tronco marrón suave + copa en tres tonos rosados)
+            ctx.fillStyle = isNight ? '#4a2c23' : '#78493a';
+            ctx.fillRect(mx + 59, GROUND_Y - 11, 4, 11);
+            ctx.fillRect(mx + 57, GROUND_Y - 13, 3, 3);
+            ctx.fillRect(mx + 62, GROUND_Y - 14, 3, 3);
+
+            ctx.fillStyle = isNight ? '#7c415e' : '#f472b6';
+            ctx.fillRect(mx + 49, GROUND_Y - 21, 24, 10);
+            ctx.fillRect(mx + 52, GROUND_Y - 25, 18, 4);
+
+            ctx.fillStyle = isNight ? '#9c5b7c' : '#f9a8d4';
+            ctx.fillRect(mx + 50, GROUND_Y - 24, 21, 9);
+            ctx.fillRect(mx + 54, GROUND_Y - 28, 13, 5);
+
+            ctx.fillStyle = isNight ? '#b87698' : '#fbcfe8';
+            ctx.fillRect(mx + 55, GROUND_Y - 28, 10, 3);
+            ctx.fillRect(mx + 51, GROUND_Y - 23, 6, 3);
+            ctx.fillRect(mx + 63, GROUND_Y - 22, 5, 3);
+          } else {
+            // Roble lejano (alterna tonos cálidos y suaves en otoño)
+            const oakPalette =
+              season.id === 'autumn' ? [midOakColor, midOakAltColor, '#8c6d46'] : [midOakColor, midOakAltColor];
+            ctx.fillStyle = oakPalette[midTreeIdx % oakPalette.length];
+            ctx.fillRect(mx + 50, GROUND_Y - 20, 22, 20);
+            ctx.fillRect(mx + 54, GROUND_Y - 25, 14, 5);
+
+            if (season.snowyCanopy) {
+              ctx.fillStyle = '#f8fafc';
+              ctx.fillRect(mx + 18, GROUND_Y - 34, 4, 2);
+              ctx.fillRect(mx + 15, GROUND_Y - 29, 10, 2);
+              ctx.fillRect(mx + 12, GROUND_Y - 22, 16, 2);
+              ctx.fillRect(mx + 54, GROUND_Y - 25, 14, 2);
+              ctx.fillRect(mx + 50, GROUND_Y - 20, 22, 2);
+            }
           }
         }
       }
@@ -1166,6 +1378,23 @@ export function EeveeRunnerGame({ onBackToForest, onEarnPesos }: EeveeRunnerGame
         ctx.fillStyle = pebbleLightColor;
         ctx.fillRect(px + 18, GROUND_Y + 15, 3, 1);
         ctx.fillRect(px + 38, GROUND_Y + 24, 2, 2);
+      }
+
+      // Abundantes florecitas pixel art en scroll continuo a lo largo del suelo de Primavera
+      if (season.id === 'spring') {
+        const flowerOffset = Math.floor(g.distance) % 96;
+        for (let fx = -flowerOffset - 96; fx < LOGIC_WIDTH + 96; fx += 96) {
+          drawSpringFlower(ctx, fx + 5, GROUND_Y - 2, '#f472b6', '#fef08a', true);
+          drawSpringFlower(ctx, fx + 15, GROUND_Y + 4, '#ffffff', '#fde047');
+          drawSpringFlower(ctx, fx + 24, GROUND_Y + 1, '#bae6fd', '#ffffff');
+          drawSpringFlower(ctx, fx + 34, GROUND_Y - 2, '#ddd6fe', '#fef08a', true);
+          drawSpringFlower(ctx, fx + 43, GROUND_Y + 5, '#fbcfe8', '#ffffff');
+          drawSpringFlower(ctx, fx + 52, GROUND_Y + 2, '#fde047', '#ffffff');
+          drawSpringFlower(ctx, fx + 62, GROUND_Y - 2, '#7dd3fc', '#fef08a', true);
+          drawSpringFlower(ctx, fx + 71, GROUND_Y + 4, '#c4b5fd', '#ffffff');
+          drawSpringFlower(ctx, fx + 80, GROUND_Y + 1, '#f9a8d4', '#fef08a');
+          drawSpringFlower(ctx, fx + 89, GROUND_Y + 5, '#ffffff', '#f472b6');
+        }
       }
 
       // Velo nocturno ligero sobre fondo, árboles y suelo antes de obstáculos y Eevee
@@ -1293,7 +1522,12 @@ export function EeveeRunnerGame({ onBackToForest, onEarnPesos }: EeveeRunnerGame
           isNight && season.nightParticleColors
             ? season.nightParticleColors
             : season.particleColors;
-        for (const p of g.particles) {
+        const renderParticleCount =
+          renderParticleKind === 'petals'
+            ? g.particles.length
+            : Math.min(DEFAULT_PARTICLE_COUNT, g.particles.length);
+        for (let i = 0; i < renderParticleCount; i++) {
+          const p = g.particles[i];
           const rx = Math.round(p.x);
           const ry = Math.round(p.y);
           if (renderParticleKind === 'fireflies') {
