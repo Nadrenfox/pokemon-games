@@ -23,7 +23,7 @@ export const GACHA_PULL_COST = 5;
 export function getDuplicateRefund(rarity: GachaRarity): number {
   switch (rarity) {
     case 'raro':
-      return 5;
+      return 4;
     case 'super-raro':
       return 10;
     case 'legendario':
