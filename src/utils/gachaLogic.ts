@@ -28,8 +28,9 @@ export function getDuplicateRefund(rarity: GachaRarity): number {
       return 3;
     case 'legendario':
     case 'ultraente':
+      return 50;
     case 'mitico':
-      return 5;
+      return 300;
     case 'comun':
     default:
       return 1;

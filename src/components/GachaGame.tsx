@@ -218,7 +218,7 @@ export function GachaGame({
             <h2>Gacha Pokémon</h2>
             <p className="gacha-subtitle">
               Usa tus pesos para invocar Pokémon aleatorios (Gen 1-9). Cada tirada cuesta{' '}
-              <strong>5 pesos</strong> y los repetidos devuelven de <strong>+1 a +5 pesos</strong>{' '}
+              <strong>5 pesos</strong> y los repetidos devuelven de <strong>+1 a +300 pesos</strong>{' '}
               según su rareza.
             </p>
           </div>
